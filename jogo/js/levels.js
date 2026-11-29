@@ -204,14 +204,16 @@
     B.vine(X(g2 + 3) + 16, 90, 210); B.vine(X(g2 + 9) + 16, 90, 210);
     B.arc(X(g2) - 10, 320, X(g2 + 14), 340, 9, 70);
     B.secret(X(g2 + 12), 130, 'topo do balanço');
-    const c6 = B.run(14, 12);                                         // 111..124 gaiola da Noz
+    const c6 = B.run(14, 12); B.cp(c6 + 2);                           // 111..124 gaiola da Noz (lampião antes dela)
     const cage2 = { x: X(c6 + 7) + 16, foot: B.top(c6 + 7) };
     // ---- fuga
     const c7 = B.run(12, 12); B.line(X(c7 + 2), 360, 5, 40);
     const g3 = B.gap(7); B.bridge('rope', X(g3), X(g3 + 7), 384); B.line(X(g3) + 20, 360, 6, 36);
     const c8 = B.run(8, 12); B.enemy('wasp', c8 + 1, c8 + 6);
     const p2 = B.pool(6, 12, 3); B.line(X(p2 + 1), 372, 4, 36);
-    B.run(12, 12);
+    const c9 = B.run(12, 12);                                         // reta da fuga: galhos que racham por cima
+    B.plat(X(c9 + 1), 300, 3 * T, { crumble: true }); B.plat(X(c9 + 5), 268, 3 * T, { crumble: true }); B.plat(X(c9 + 9), 300, 3 * T, { crumble: true });
+    B.arc(X(c9 + 1) + 40, 276, X(c9 + 9) + 56, 276, 5, 34, { opt: true }); B.line(X(c9 + 2), 392, 8, 40);
     B.run(6, 13);
     const g4 = B.gap(9); B.vine(X(g4 + 3) + 16, 100, 210); B.arc(X(g4) - 10, 340, X(g4 + 9), 330, 6, 60);
     B.finish(13);
@@ -238,13 +240,14 @@
     B.rope(X(c1 + 4) + 16, 170, 376); B.plat(X(c1 + 5) + 8, 230, 4 * T); B.secret(X(c1 + 7), 200, 'copa');
     const c2 = B.run(14, 13);                                         // 58..71
     B.rope(X(c2 + 8) + 16, 190, 376); B.plat(X(c2 + 9) + 8, 250, 4 * T); B.line(X(c2 + 9) + 16, 226, 2, 32);
+    B.line(X(c1 + 21), 392, 6, 40); B.arc(X(c2), 392, X(c2 + 6), 392, 4, 46);   // trilha até a 2ª alavanca
     const g1 = B.gap(8);                                              // 72..79 ponte levadiça (alavanca no alto)
     B.bridge('draw', X(g1), X(g1 + 8), 416, { x: X(c2 + 12), y: 250 });
     const c3 = B.run(22, 13); B.enemy('beetle', c3 + 9, c3 + 15); B.line(X(c3 + 2), 392, 5, 40);   // 80..101
     const p2 = B.pool(12, 13, 3);                                     // 102..113 ponte de corda sobre o lago
     B.bridge('rope', X(p2), X(p2 + 12), 416); B.line(X(p2 + 2), 470, 6, 36); B.secret(X(p2 + 10), 488, 'fundo do lago');
     const c4 = B.run(28, 13); B.enemy('ant', c4 + 14, c4 + 20);       // 114..141
-    B.cp(c4 + 3);
+    B.cp(c4 + 3); B.line(X(c4 + 5), 392, 6, 40); B.arc(X(c4 + 20), 392, X(c4 + 26), 392, 4, 50);
     B.plat(X(c4 + 22), 290, 4 * T); B.secret(X(c4 + 24), 262, 'galho alto');
     const g2 = B.gap(6);                                              // 142..147 tronco seco
     B.bridge('log', X(g2), X(g2 + 6), 416);
