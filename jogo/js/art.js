@@ -176,13 +176,15 @@
     {
       const idle = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => defs.find((d) => d.name === 'idle_' + i));
       const AN = RC.PLAYER_ANCHORS && RC.PLAYER_ANCHORS.idle;
+      const runF = [1, 2, 3, 4, 5, 6].map((i) => defs.find((d) => d.name === 'run_' + i));
+      const ANR = RC.PLAYER_ANCHORS && RC.PLAYER_ANCHORS.run;
       if (idle.every(Boolean) && AN) {
         for (let i = defs.length - 1; i >= 0; i--) if (/^npc_irma/.test(defs[i].name)) defs.splice(i, 1);
         const LOOK = {
           1: { hue: 14, sat: 1.15, lit: 1.12, acc: '#ff5d9e', accD: '#b3266b', kind: 'laco' },      // Mel: pelo cor de mel, laço rosa
           2: { hue: -8, sat: 0.38, lit: 0.98, acc: '#3fd6e0', accD: '#1b7f8a', kind: 'bandana' }    // Noz: pelo cinza-castanho, bandana ciano
         };
-        const recolor = (src, k, f) => {
+        const recolor = (src, k, f, anchors) => {
           const c = cv(src.width, src.height), x = c.getContext('2d'); x.drawImage(src, 0, 0);
           const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
           for (let p = 0; p < d.length; p += 4) {
@@ -200,7 +202,7 @@
             d[p] = hk(h / 360 + 1 / 3) * 255; d[p + 1] = hk(h / 360) * 255; d[p + 2] = hk(h / 360 - 1 / 3) * 255;
           }
           x.putImageData(im, 0, 0);
-          const [ax, ay] = AN[f];                                      // topo da cabeça neste quadro (medido nos sprites)
+          const [ax, ay] = (anchors || AN)[f];                         // topo da cabeça neste quadro (medido nos sprites)
           const px = (xx, yy, col) => { x.fillStyle = col; x.fillRect(xx, yy, 1, 1); };
           if (k.kind === 'laco') {
             for (const [dx, dy] of [[-2, 0], [-1, 1], [-2, 2], [1, 0], [0, 1], [1, 2]]) px(ax + dx, ay + dy, k.acc);
@@ -214,6 +216,8 @@
         for (const w of [1, 2]) {
           for (let i = 0; i < 4; i++) add(`npc_irma${w}_${i + 1}`, recolor(idle[i * 2].src, LOOK[w], i * 2));
           add(`npc_irma${w}_t1`, recolor(idle[1].src, LOOK[w], 1)); add(`npc_irma${w}_t2`, recolor(idle[3].src, LOOK[w], 3));
+          // corrida: os mesmos 6 quadros do Rei, com o pelo e o laço/bandana de cada irmã presos à cabeça em cada quadro
+          if (runF.every(Boolean) && ANR) for (let i = 0; i < 6; i++) add(`npc_irma${w}_run_${i + 1}`, recolor(runF[i].src, LOOK[w], i, ANR));
         }
       }
     }

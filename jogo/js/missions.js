@@ -170,6 +170,16 @@
     return 62;
   }
 
+  /* irmã seguindo o Rei: corrida (6 quadros) quando anda, quadro de salto no ar, respirar quando parada */
+  function drawSister(f, t) {
+    const g = api(), moving = f.speed > 30 || f.air;
+    const nm = !moving ? null : f.air ? `${f.name}_run_2` : `${f.name}_run_${1 + (Math.floor(f.runT) % 6)}`;
+    const r = nm && g.rects[nm];
+    if (!r) { drawNpc(f.name, f.x, f.y, t, f.dir || 1); return; }
+    const flip = f.dir || 1;
+    g.spr(nm, f.x - (flip < 0 ? -r.w * g.S / 2 : r.w * g.S / 2), f.y - r.h * g.S, flip * g.S, g.S, { emit: 0.05 });
+  }
+
   /* ------------------------------------------------------------ utilidades de posição */
   const gTop = (x) => api().groundTop(Math.floor(x / 32));
   const solidX = (x) => {                       // coluna firme (sem fosso por perto) mais próxima e longe de lampiões de retorno
@@ -343,10 +353,17 @@
       }
       M.hist = M.hist || [];
       M.hist.push([P.x + P.w / 2, P.y + P.h]); if (M.hist.length > 90) M.hist.shift();
+      // as irmãs seguem o rastro do Rei (cada uma um pouco mais atrás) e correm com os quadros de corrida delas;
+      // no ar usam um quadro de salto, paradas voltam ao respirar de sempre
       M.trail.forEach((f, i) => {
         const h = M.hist[Math.max(0, M.hist.length - 1 - (i + 1) * 22)] || M.hist[0];
+        const ox = f.x;
         f.x += (h[0] - f.x) * Math.min(1, dt * 8); f.y += (h[1] - f.y) * Math.min(1, dt * 8);
+        const sp = Math.abs(f.x - ox) / Math.max(dt, 1e-4);
+        f.speed = (f.speed || 0) + (sp - (f.speed || 0)) * Math.min(1, dt * 10);
         f.dir = h[0] > f.x + 1 ? 1 : h[0] < f.x - 1 ? -1 : (f.dir || 1);
+        f.air = g.surfaceBelow(f.x, f.y - 24) - f.y > 10;
+        f.runT = (f.runT || 0) + dt * Math.min(16, 4 + f.speed / 22);
       });
       if (M.chase && !M.done) {
         const c = M.chase; c.t += dt; c.x += (175 + Math.min(30, c.t * 1.2)) * dt;
@@ -510,7 +527,7 @@
     }
     if (M.s === 1) for (const it of M.items) if (!it.got && !it.hidden && vis(it.x)) drawItem(it.kind, it.x, it.y, t);
     if (M.s === 2) {
-      for (const f of M.trail) drawNpc(f.name, f.x, f.y, t, f.dir || 1);
+      for (const f of M.trail) drawSister(f, t);
       if (M.chase) {
         const c = M.chase;
         for (let k = 0; k < 4; k++) { const x = c.x - 30 - k * 38 + Math.sin(t * 9 + k) * 6; if (vis(x)) boss(x, gTop(Math.max(x, 0)) < 1e8 ? gTop(x) : M.lv.goal.y, t + k * 0.3, 1, 0.42 + (k % 2) * 0.06, 'walk', [0.55, 0.5, 0.65]); }

@@ -42,14 +42,14 @@
   }
 
   /* árvores de fundo (Blender, z = -1): antes do terreno e dos galhos, para nunca cobrir o plano do jogo;
-     neblina leve e menos contraste, para o plano de ação se destacar (camadas à la Hollow Knight). */
+     opacas e com a cor cheia: desenhadas depois do escurecimento do fundo, para não ficarem apagadas. */
   function drawTrees(t, cam) {
     const rc = rects, spr = (name, x, y, sx, sy, o) => R.sprite(atlas.set, rc[name], x, y, sx, sy, o);
     for (const d of G.decor) {
       if (d.z !== -1 || !rc[d.name]) continue;
       const r0 = rc[d.name], w = r0.w * S;
       if (d.x + w < cam - 40 || d.x - w > cam + WW + 40) continue;
-      spr(d.name, d.x - (d.flip || 1) * w / 2, d.y - r0.h * S, (d.flip || 1) * S, S, { fog: 0.32, col: [0.82, 0.86, 0.84, 1], shear: Math.sin(t * 0.6 + d.ph) * 1.5 });
+      spr(d.name, d.x - (d.flip || 1) * w / 2, d.y - r0.h * S, (d.flip || 1) * S, S, { shear: Math.sin(t * 0.6 + d.ph) * 1.5 });
     }
   }
 
@@ -67,7 +67,7 @@
       if (d.kind === 'twig') spr(d.name, d.x + (d.flip < 0 ? 1 : -1) * r0.w * S / 2, d.y - r0.h * S, (d.flip || 1) * S, S, { fog: 0.05, shear: Math.sin(t * 1.9 + d.ph + d.x * 0.013) * 2.2 });
       else if (d.kind === 'mush') spr(d.name, d.x, d.y - r0.h * S, S, S, { emit: d.glow ? 0.9 : 0.05 });
       else if (d.kind === 'flower') spr(d.name, d.x, d.y - r0.h * S, S, S, { shear: Math.sin(t * 1.4 + d.ph) * 2 });
-      else if (d.kind === 'bush' && r0) spr(d.name, d.x - (d.flip || 1) * r0.w * S / 2, d.y - r0.h * S, (d.flip || 1) * S, S, { fog: 0.12, col: [0.86, 0.9, 0.86, 1], shear: Math.sin(t * 1.1 + d.ph) * 1.2 });
+      else if (d.kind === 'bush' && r0) spr(d.name, d.x - (d.flip || 1) * r0.w * S / 2, d.y - r0.h * S, (d.flip || 1) * S, S, { shear: Math.sin(t * 1.1 + d.ph) * 1.2 });
     }
 
     // checkpoints
@@ -357,12 +357,12 @@
 
     addLights(cam);
     R.flush();
-    drawTrees(t, cam);
     // separação do plano de ação: escurece/dessatura levemente o fundo (só em fases de dia)
     if ((G.mood && lv.mood) !== undefined) {
       const a = [0.2, 0.2, 0.16, 0.0, 0.0][lv.mood] || 0;
       if (a > 0) R.sprite(atlas.set, rects.dot, cam - 10, -10, (WW + 20) / rects.dot.w, (WH + 20) / rects.dot.h, { col: [0.06, 0.05, 0.1, a], lit: 0, noSnap: true });
     }
+    drawTrees(t, cam);
     // terreno
     for (const c of G.res.chunks) {
       if (c.x0 > cam + WW || c.x0 + c.w < cam) continue;

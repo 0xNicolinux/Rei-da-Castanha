@@ -15,6 +15,10 @@
     for (const e of lv.enemies) keepOut.push([e.left - 30, e.right + 30]);
     for (const p of lv.props || []) keepOut.push([p.x - 40, p.x + 40]);
     for (const c of lv.checkpoints) keepOut.push([c.x - 46, c.x + 46]);
+    // cipós, cordas e alavancas são interativos: nada de árvore ou arbusto confundindo a leitura deles
+    for (const r of lv.ropes || []) keepOut.push([r.x - 70, r.x + 70]);
+    for (const v of lv.vines || []) keepOut.push([v.x - 90, v.x + 90]);
+    for (const br of lv.bridges || []) if (br.lever) keepOut.push([br.lever.x - 60, br.lever.x + 60]);
     keepOut.push([lv.start.x + 250, lv.start.x + 350], [lv.goal.x - 60, lv.goal.x + 260], [lv.start.x - 40, lv.start.x + 40]);
     const blocked = (x) => keepOut.some((k) => x > k[0] && x < k[1]);
     const crowded = (x, z, r) => taken.some((t) => t[1] === z && Math.abs(t[0] - x) < r);
@@ -31,16 +35,24 @@
       if (x1 - x0 < 24) continue;
       // árvores de fundo modeladas no Blender (js/sprites-cenario.js): espaçadas, só em trechos largos,
       // atrás de tudo (z = -1) e longe de lampiões, caixotes e do caminhão
+      // (fundo de lago também conta como chão na grade: nada de árvore ou arbusto embaixo d'água)
+      const wet = (xa, xb) => (lv.water || []).some((w) => xb > w.x0 - 24 && xa < w.x1 + 24);
       if (x1 - x0 >= 300) {
         for (let x = x0 + 110 + rnd() * 140; x < x1 - 110; x += 620 + rnd() * 520) {
-          if (!blocked(x) && !blocked(x - 60) && !blocked(x + 60)) add({ kind: 'tree', name: rnd() < 0.55 ? 'tree_1' : 'tree_2', x, y: y + 4, ph: rnd() * 6, z: -1, flip: rnd() < 0.5 ? -1 : 1 }, 260);
+          if (!blocked(x) && !blocked(x - 60) && !blocked(x + 60) && !wet(x - 90, x + 90)) add({ kind: 'tree', name: rnd() < 0.55 ? 'tree_1' : 'tree_2', x, y: y + 4, ph: rnd() * 6, z: -1, flip: rnd() < 0.5 ? -1 : 1 }, 260);
         }
       }
       // arbustos em moitas de 1 a 2, atrás do Rei (z = 0)
-      for (let x = x0 + 60 + rnd() * 80; x < x1 - 50; x += 200 + rnd() * 260) {
-        if (rnd() < 0.4 || blocked(x)) continue;
-        const n = rnd() < 0.35 ? 2 : 1;
-        for (let i = 0; i < n; i++) add({ kind: 'bush', name: `bush_${1 + Math.floor(rnd() * 3)}`, x: x + i * 70, y: y + 3, ph: rnd() * 6, z: 0, flip: rnd() < 0.5 ? -1 : 1 }, 60);
+      // cada arbusto (~120 px) cabe inteiro no trecho, longe da beira e da água
+      const BUSH_HALF = 64;
+      for (let x = x0 + BUSH_HALF + 16 + rnd() * 80; x + BUSH_HALF + 16 < x1; x += 220 + rnd() * 260) {
+        if (rnd() < 0.4) continue;
+        const n = rnd() < 0.35 && x + 70 + BUSH_HALF + 16 < x1 ? 2 : 1;
+        for (let i = 0; i < n; i++) {
+          const bx = x + i * 70, xa = bx - BUSH_HALF, xb = bx + BUSH_HALF;
+          if (blocked(xa) || blocked(bx) || blocked(xb) || wet(xa, xb)) continue;
+          add({ kind: 'bush', name: `bush_${1 + Math.floor(rnd() * 3)}`, x: bx, y: y + 3, ph: rnd() * 6, z: 0, flip: rnd() < 0.5 ? -1 : 1 }, 60);
+        }
       }
       // manchas de grama: centros com densidade vinda de ruído
       for (let x = x0; x < x1; x += 11) {
