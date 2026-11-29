@@ -331,7 +331,7 @@
       setTimeout(() => { if (!enabled && ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); }, 250);
       return;
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});      // 'interrupted' (Safari/iOS após ligação ou bloqueio) também precisa de resume
     setP(master.gain, dbToGain(-2), now, 0.05);
     // pausa: abafa em vez de cortar
     setP(musicLP.frequency, paused ? 420 : 18000, now, paused ? 0.12 : 0.2);
@@ -340,10 +340,12 @@
     if (!cur || cur.key !== want) startTheme(want);
   }
   function unlock() {
-    if (unlocked && ctx) { if (ctx.state === 'suspended' && enabled) ctx.resume().catch(() => {}); return; }
+    if (unlocked && ctx) { if (ctx.state !== 'running' && enabled) ctx.resume().catch(() => {}); return; }
     if (!ensure()) return;
     unlocked = true; apply();
   }
+  // voltar de outra aba/app: o navegador pode ter suspendido o áudio sem avisar; reativa sem esperar o próximo toque
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && unlocked && ctx && enabled && ctx.state !== 'running') ctx.resume().catch(() => {}); });
   ['pointerdown', 'keydown', 'touchstart', 'click'].forEach((ev) => document.addEventListener(ev, unlock, { capture: true, passive: true }));
 
   /* ---------------------------------------------------------------- stings */

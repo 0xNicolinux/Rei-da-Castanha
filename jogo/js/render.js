@@ -203,10 +203,12 @@
     if (G.state !== 'title' && !player.vine && !player.rope && !player.swim) blob(cx, player.y + player.h, 22, 0.4);
     // rastro de vultos na arrancada e no arremesso do cipó (lê como velocidade, à la Silksong)
     const fast = player.dash > 0 || (!player.grounded && Math.abs(player.vx) > PH.RUN * 1.25);
-    G.ghostT = (G.ghostT || 0) - 1 / 60;
+    // vultos e riscos envelhecem pelo tempo real do desenho (antes: 1/60 fixo por chamada, o que dobrava a velocidade a 120 Hz)
+    const rdt = G.lastDrawT === undefined ? 0 : clamp(t - G.lastDrawT, 0, 0.05); G.lastDrawT = t;
+    G.ghostT = (G.ghostT || 0) - rdt;
     if (fast && G.ghostT <= 0 && G.state === 'playing') { G.ghostT = 0.05; (G.ghosts = G.ghosts || []).push({ r: r0, left, top, sx: f * S * sx, sy: S * sy, a: player.dash > 0 ? 0.22 * smooth(player.dash / DASH.OUT + 0.2) : 0.3, rot: lineRot }); }
     if (G.ghosts) for (let i = G.ghosts.length - 1; i >= 0; i--) {
-      const gh = G.ghosts[i]; gh.a -= 1 / 60 * 1.9; if (gh.a <= 0) { G.ghosts.splice(i, 1); continue; }
+      const gh = G.ghosts[i]; gh.a -= rdt * 1.9; if (gh.a <= 0) { G.ghosts.splice(i, 1); continue; }
       R.sprite(set, gh.r, gh.left, gh.top, gh.sx, gh.sy, { col: [0.55, 0.85, 1.4, gh.a * 0.7], lit: 0, emit: 0.6, rot: gh.rot, px: (cx - gh.left), py: (gh.top < top ? top - gh.top : 0) + ay * S * sy });
     }
     // tracinhos de velocidade (estilo desenho animado): riscos finos que nascem atrás do Rei e esticam/somem
@@ -217,7 +219,7 @@
       G.lines.push({ x: cx - dirx * (8 + Math.random() * 16), y: player.y - 4 + Math.random() * (player.h + 8), dir: dirx, len: 0, max: 50 + Math.random() * 70, t: 0, w: Math.random() < 0.35 ? 3 : 2 });
     }
     for (let i = G.lines.length - 1; i >= 0; i--) {
-      const L = G.lines[i]; L.t += 1 / 60; if (L.t > 0.22) { G.lines.splice(i, 1); continue; }
+      const L = G.lines[i]; L.t += rdt; if (L.t > 0.22) { G.lines.splice(i, 1); continue; }
       const k = L.t / 0.22, len = L.max * Math.min(1, k * 2.4), a = (1 - k * k) * 0.95;
       const x0 = L.dir > 0 ? L.x - len : L.x;
       R.sprite(set, rc.dot, x0, L.y - L.w / 2, len / rc.dot.w, L.w / rc.dot.h, { col: [1, 0.97, 0.88, a], lit: 0, noSnap: true });

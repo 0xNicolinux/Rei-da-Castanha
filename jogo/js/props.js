@@ -10,6 +10,7 @@
   const CW = 20, CH = 40, CS = 1.25;        // caixote: corpo 40x40, sprite 36 texels a 1.25x (corpo = hitbox)
   const HITS = 3;                           // castanhas por bloco, uma por cabeçada
   let props = [], lanterns = [], prev = { vy: 0, g: false };
+  let solidCache = null;                    // caixas sólidas prontas; refeito só quando um bloco quebra/nasce (a física lê isso até 960x por segundo)
 
   const G = () => RC.game.G;
   const rect = (n) => RC.game.rects && RC.game.rects[n];
@@ -17,7 +18,7 @@
   EV.on('stageLoaded', (lv) => {
     props = (lv.props || []).map((p) => Object.assign({ squash: 0, broken: false, shake: 0, bob: Math.random() * 6, hits: HITS, bump: 0 }, p));
     lanterns = (lv.lanterns || []).map((l) => Object.assign({ ph: Math.random() * 6 }, l));
-    prev = { vy: 0, g: false }; pops = [];
+    prev = { vy: 0, g: false }; pops = []; solidCache = null;
   });
 
   /* como a moeda do Mario: uma castanha sobe do bloco e some (só visual) e a de verdade nasce no Rei,
@@ -39,7 +40,7 @@
   }
   function breakCrate(c) {
     const g = G(), api = RC.game;
-    c.broken = true; c.t = 0;
+    c.broken = true; c.t = 0; solidCache = null;
     api.burst('spark', c.x, c.y - 14, 12, 210, { col: [0.75, 0.5, 0.25], life: 0.5 });
     api.burst('leaf', c.x, c.y - 20, 6, 260, { name: 'crate_piece_1', g: 900, vr: 10, life: 0.9 });
     api.sfx('land', 0.34, 0.8); api.sfx('item', 0.2, 0.7);
@@ -52,7 +53,7 @@
 
   // onda da Pancada do Rei quebra caixotes por perto
   function breakSlab(c) {
-    const api = RC.game; c.broken = true; c.t = 0;
+    const api = RC.game; c.broken = true; c.t = 0; solidCache = null;
     api.burst('spark', c.x, c.y - 20, 18, 260, { col: [0.8, 0.8, 0.9], life: 0.5 });
     api.burst('dust', c.x, c.y - 8, 12, 150, { life: 0.8, size: 1.8, drag: 2 });
     api.burst('leaf', c.x, c.y - 20, 8, 300, { name: 'crate_piece_2', g: 900, vr: 12, life: 1 });
@@ -101,8 +102,9 @@
   });
 
   RC.props = { CW, CH, list: () => props,
-    solids: () => props.filter((c) => (c.type === 'crate' || c.type === 'slab') && !c.broken).map((c) => { const w = c.type === 'slab' ? 32 : CW; return { x0: c.x - w, x1: c.x + w, top: c.y - CH, bottom: c.y, ref: c }; }),
-    addSlab: (x, y, onBreak) => { const c = { type: 'slab', x, y, squash: 0, broken: false, shake: 0, bob: 0, onBreak }; props.push(c); return c; } };
+    /** Caixas sólidas { x0, x1, top, bottom, ref } dos blocos inteiros; o array é reaproveitado, não o modifique. */
+    solids: () => solidCache || (solidCache = props.filter((c) => (c.type === 'crate' || c.type === 'slab') && !c.broken).map((c) => { const w = c.type === 'slab' ? 32 : CW; return { x0: c.x - w, x1: c.x + w, top: c.y - CH, bottom: c.y, ref: c }; })),
+    addSlab: (x, y, onBreak) => { const c = { type: 'slab', x, y, squash: 0, broken: false, shake: 0, bob: 0, onBreak }; props.push(c); solidCache = null; return c; } };
 
   function box(x, y, w, h, col) {
     const R = RC.game.R, r = rect('dot');

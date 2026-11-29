@@ -311,6 +311,10 @@ void main(){
   RC.createRenderer = function (canvas) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     if (!gl) throw new Error('WebGL2 indisponível');
+    // celular que troca de app/bloqueia a tela perde o contexto WebGL e as texturas somem (tela preta).
+    // Em vez de seguir desenhando no vazio, avisa o jogo (que pausa) e, na volta, recarrega a página.
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); RC.glLost = true; if (RC.events) RC.events.emit('glLost'); });
+    canvas.addEventListener('webglcontextrestored', () => { location.reload(); });
     const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     gl.getExtension('OES_texture_float_linear');
 
@@ -381,6 +385,7 @@ void main(){
     }
 
     /* ----- batch de sprites ----- */
+    const NO_OPT = Object.freeze({});
     const vbuf = new Float32Array(MAX_QUADS * 6 * FLOATS);
     let vcount = 0;
     const vao = gl.createVertexArray();
@@ -414,25 +419,34 @@ void main(){
       else gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     }
 
+    // buffers reutilizados e última cópia enviada à GPU: só refaz os uniform* quando algo mudou
+    // (cada chamada de GL custa caro no celular, e a mesma luz/câmera vale para o quadro inteiro)
+    const lpBuf = new Float32Array(32), lcBuf = new Float32Array(24), lpSent = new Float32Array(32), lcSent = new Float32Array(24);
+    const envSent = new Float32Array(12), viewSent = new Float32Array(4), viewNow = new Float32Array(4), envNow = new Float32Array(12);
+    let sentN = -1, spriteReady = false;
+    function differs(a, b, n) { for (let i = 0; i < n; i++) if (a[i] !== b[i]) return true; return false; }
     function useSprite() {
       const pr = P.sprite;
       gl.useProgram(pr.p);
-      gl.uniform4f(pr.u.uView, 2 / WW, -2 / WH, -1 - (camX * 2) / WW, 1 + (camY * 2) / WH);
-      gl.uniform1i(pr.u.uAlbedo, 0); gl.uniform1i(pr.u.uNormal, 1);
-      gl.uniform3fv(pr.u.uAmbient, env.ambient);
-      gl.uniform3fv(pr.u.uSunDir, env.sunDir);
-      gl.uniform3fv(pr.u.uSunCol, env.sunCol);
-      gl.uniform3fv(pr.u.uFog, env.fog);
+      viewNow[0] = 2 / WW; viewNow[1] = -2 / WH; viewNow[2] = -1 - (camX * 2) / WW; viewNow[3] = 1 + (camY * 2) / WH;
+      if (differs(viewNow, viewSent, 4)) { gl.uniform4f(pr.u.uView, viewNow[0], viewNow[1], viewNow[2], viewNow[3]); viewSent.set(viewNow); }
+      if (!spriteReady) { gl.uniform1i(pr.u.uAlbedo, 0); gl.uniform1i(pr.u.uNormal, 1); spriteReady = true; }
+      envNow.set(env.ambient, 0); envNow.set(env.sunDir, 3); envNow.set(env.sunCol, 6); envNow.set(env.fog, 9);
+      if (differs(envNow, envSent, 12)) {
+        gl.uniform3fv(pr.u.uAmbient, env.ambient); gl.uniform3fv(pr.u.uSunDir, env.sunDir);
+        gl.uniform3fv(pr.u.uSunCol, env.sunCol); gl.uniform3fv(pr.u.uFog, env.fog);
+        envSent.set(envNow);
+      }
       const n = Math.min(8, lights.length);
-      gl.uniform1i(pr.u.uNL, n);
-      if (n) {
-        const lp = new Float32Array(32), lc = new Float32Array(24);
-        for (let i = 0; i < n; i++) {
-          const L = lights[i];
-          lp[i * 4] = L.x; lp[i * 4 + 1] = L.y; lp[i * 4 + 2] = L.z; lp[i * 4 + 3] = L.r;
-          lc[i * 3] = L.c[0] * L.k; lc[i * 3 + 1] = L.c[1] * L.k; lc[i * 3 + 2] = L.c[2] * L.k;
-        }
-        gl.uniform4fv(pr.u.uLP, lp); gl.uniform3fv(pr.u.uLC, lc);
+      lpBuf.fill(0); lcBuf.fill(0);
+      for (let i = 0; i < n; i++) {
+        const L = lights[i];
+        lpBuf[i * 4] = L.x; lpBuf[i * 4 + 1] = L.y; lpBuf[i * 4 + 2] = L.z; lpBuf[i * 4 + 3] = L.r;
+        lcBuf[i * 3] = L.c[0] * L.k; lcBuf[i * 3 + 1] = L.c[1] * L.k; lcBuf[i * 3 + 2] = L.c[2] * L.k;
+      }
+      if (n !== sentN) { gl.uniform1i(pr.u.uNL, n); sentN = n; lpSent[0] = NaN; }   // NaN força o reenvio abaixo
+      if (n && (differs(lpBuf, lpSent, 32) || differs(lcBuf, lcSent, 24))) {
+        gl.uniform4fv(pr.u.uLP, lpBuf); gl.uniform3fv(pr.u.uLC, lcBuf); lpSent.set(lpBuf); lcSent.set(lcBuf);
       }
     }
 
@@ -449,26 +463,28 @@ void main(){
       vcount = 0;
     }
 
-    /* Quad genérico: cantos (x0,y0)=TL (x1,y1)=TR (x2,y2)=BR (x3,y3)=BL */
+    /* Quad genérico: cantos (x0,y0)=TL (x1,y1)=TR (x2,y2)=BR (x3,y3)=BL (c: 8 números; não é guardado) */
     function quad(set, c, u0, v0, u1, v1, col, emit, lit, flip, fog) {
       if (set !== curSet) { flush(); curSet = set; }
       if (vcount + 6 > MAX_QUADS * 6) flush();
       const r = col ? col[0] : 1, g = col ? col[1] : 1, b = col ? col[2] : 1, a = col && col.length > 3 ? col[3] : 1;
       const e = emit || 0, l = lit === undefined ? 1 : lit, f = flip || 1, fg = fog || 0;
       let o = vcount * FLOATS;
-      const put = (x, y, u, v) => {
-        vbuf[o++] = x; vbuf[o++] = y; vbuf[o++] = u; vbuf[o++] = v;
+      // dois triângulos: cantos 0,1,2 e 0,2,3 (sem closure nem array por vértice: roda milhares de vezes por quadro)
+      for (let k = 0; k < 6; k++) {
+        const ci = k === 0 || k === 3 ? 0 : k === 1 ? 1 : k === 2 || k === 4 ? 2 : 3;
+        vbuf[o++] = c[ci * 2]; vbuf[o++] = c[ci * 2 + 1];
+        vbuf[o++] = ci === 0 || ci === 3 ? u0 : u1; vbuf[o++] = ci < 2 ? v0 : v1;
         vbuf[o++] = r; vbuf[o++] = g; vbuf[o++] = b; vbuf[o++] = a;
         vbuf[o++] = e; vbuf[o++] = l; vbuf[o++] = f; vbuf[o++] = fg;
-      };
-      put(c[0], c[1], u0, v0); put(c[2], c[3], u1, v0); put(c[4], c[5], u1, v1);
-      put(c[0], c[1], u0, v0); put(c[4], c[5], u1, v1); put(c[6], c[7], u0, v1);
+      }
       vcount += 6;
     }
 
     /* Sprite alinhado a pixels do dispositivo. rect = {x,y,w,h} em texels no set. */
+    const corners = new Float64Array(8);
     function sprite(set, rect, dx, dy, scaleX, scaleY, o) {
-      o = o || {};
+      o = o || NO_OPT;
       const sx = scaleX, sy = scaleY === undefined ? scaleX : scaleY;
       const w = rect.w * Math.abs(sx), h = rect.h * Math.abs(sy);
       let x0 = dx, y0 = dy;
@@ -478,18 +494,16 @@ void main(){
       const v0 = rect.y / set.h, v1 = (rect.y + rect.h) / set.h;
       if (flip < 0) { const t = u0; u0 = u1; u1 = t; }
       const sh = o.shear || 0;                // deslocamento do topo (balanço)
-      let c;
+      const c = corners;
       if (o.rot) {
         const cx = x0 + (o.px !== undefined ? o.px : w / 2), cy = y0 + (o.py !== undefined ? o.py : h / 2);
         const cs = Math.cos(o.rot), sn = Math.sin(o.rot);
-        const pts = [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]];
-        c = [];
-        for (const p of pts) {
-          const rx = p[0] - cx, ry = p[1] - cy;
-          c.push(cx + rx * cs - ry * sn, cy + rx * sn + ry * cs);
+        for (let k = 0; k < 4; k++) {          // TL, TR, BR, BL girados em torno de (cx, cy)
+          const rx = (k === 1 || k === 2 ? x0 + w : x0) - cx, ry = (k >= 2 ? y0 + h : y0) - cy;
+          c[k * 2] = cx + rx * cs - ry * sn; c[k * 2 + 1] = cy + rx * sn + ry * cs;
         }
       } else {
-        c = [x0 + sh, y0, x0 + w + sh, y0, x0 + w, y0 + h, x0, y0 + h];
+        c[0] = x0 + sh; c[1] = y0; c[2] = x0 + w + sh; c[3] = y0; c[4] = x0 + w; c[5] = y0 + h; c[6] = x0; c[7] = y0 + h;
       }
       quad(set, c, u0, v0, u1, v1, o.col, o.emit, o.lit, flip, o.fog);
     }

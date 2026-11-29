@@ -25,12 +25,14 @@
      playerHurt() finish(stage) drawBehind(t, cam) drawFront(t, cam) drawAdd(t, cam) drawHud(t). */
   RC.events = (function () {
     const map = {};
+    // listas imutáveis (copiadas ao entrar/sair): emit percorre sem copiar a cada chamada, e quem se remove
+    // durante o evento não pula o próximo ouvinte. O evento "update" dispara até 240 vezes por segundo.
     return {
-      on(name, fn) { (map[name] = map[name] || []).push(fn); return () => this.off(name, fn); },
-      off(name, fn) { const l = map[name]; if (l) { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); } },
+      on(name, fn) { map[name] = (map[name] || []).concat(fn); return () => this.off(name, fn); },
+      off(name, fn) { const l = map[name]; if (l && l.includes(fn)) map[name] = l.filter((f) => f !== fn); },
       emit(name, ...args) {
         const l = map[name]; if (!l) return;
-        for (const fn of l.slice()) { try { fn(...args); } catch (err) { console.error(`[evento ${name}]`, err); } }
+        for (let i = 0; i < l.length; i++) { try { l[i](...args); } catch (err) { console.error(`[evento ${name}]`, err); } }
       }
     };
   })();

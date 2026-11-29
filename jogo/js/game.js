@@ -188,6 +188,8 @@
   function updateEnemy(e, dt) {
     if (e.dead) { e.deadT += dt; return; }
     e.anim += dt;
+    // rede de segurança: um NaN em x/y (patrulha mal formada, divisão por zero) deixaria o bicho invisível e sem colisão para sempre
+    if (!(e.x === e.x) || !(e.y === e.y)) { e.x = (e.left + e.right) / 2 - e.w / 2; e.y = e.floorY - e.h; e.vy = 0; e.air = false; e.kb = 0; }
     if (e.def.update && e.stun <= 0) { e.def.update(e, dt, API); return; }
     if (e.stun > 0) {
       e.stun -= dt;
@@ -677,10 +679,12 @@
     G.camX = clamp(G.camX, 0, lv.width - WW);
 
     // progresso HUD
-    const pct = clamp(pcx / lv.goal.x, 0, 1);
-    ui.progBar.style.width = `${pct * 100}%`;
-    ui.prog.style.setProperty('--p', pct);
+    // só escreve no DOM quando o valor visível muda (0,1%): estilo mexido todo quadro força recálculo de layout
+    const pct = Math.round(clamp(pcx / lv.goal.x, 0, 1) * 1000) / 1000;
+    if (pct !== progShown) { progShown = pct; ui.progBar.style.width = `${pct * 100}%`; ui.prog.style.setProperty('--p', pct); }
   }
+
+  let progShown = -1;                       // último progresso escrito na barra do HUD
 
   function startFinish() {
     EV.emit('finish', G.stage);
@@ -688,10 +692,22 @@
     if (AU) AU.sting('fanfare'); if (RC.hud && RC.hud.banner) RC.hud.banner('FASE CONCLUÍDA!', 'o caminhão é todo seu'); else toast('Caminhão liberado!', 1200);
     burst('spark', G.lv.goal.x + 60, G.lv.goal.y - 60, 48, 380, { col: [1, 0.85, 0.4], life: 0.9 });
   }
+  /* Timers do fluxo de telas: todos passam por aqui para serem cancelados ao trocar de fase/voltar ao título
+     (senão a tela de "fim de fase", o cartão ou a dica de uma partida antiga aparecem por cima da nova). */
+  const flowTimers = new Set();
+  function flowLater(fn, ms) {
+    const id = setTimeout(() => { flowTimers.delete(id); fn(); }, ms);
+    flowTimers.add(id);
+    return id;
+  }
+  /** Cancela os timers pendentes do fluxo de telas (fim de fase, game over, cartão de fase, dica). */
+  function clearFlowTimers() { flowTimers.forEach(clearTimeout); flowTimers.clear(); }
+
   function finishStage() {
     if (G.state !== 'playing') return;
     G.state = 'finished'; G.fadeTarget = 0.0; syncMusic();
-    setTimeout(() => {
+    flowLater(() => {
+      if (G.state !== 'finished') return;
       const lv = G.lv, last = G.stage >= 4;
       const pct = G.collected / Math.max(1, lv.total);
       const stars = pct >= 0.9 ? 3 : pct >= 0.65 ? 2 : 1;
@@ -717,24 +733,30 @@
   }
   function gameOver() {
     player.dead = true; G.state = 'over'; G.fadeTarget = 0.35; syncMusic(); if (AU) AU.sting('over');
-    setTimeout(() => { show(ui.over, true); }, 650);
+    flowLater(() => { if (G.state === 'over') show(ui.over, true); }, 650);
   }
 
   /* ---------------------------------------------------------------- controle de fluxo */
   async function beginRun(stage) {
+    if (flowBusy) return;
     G.hearts = 3; G.totalNuts = 0; G.totalKills = 0;
     await startStage(stage || 0);
   }
+  let flowBusy = false;                     // há um carregamento de fase em andamento (duplo clique não pode iniciar dois)
   async function startStage(stage) {
-    hideAll(); G.state = 'loading'; G.fadeTarget = 0;
-    await loadStage(stage);
+    if (flowBusy) return;
+    flowBusy = true; clearFlowTimers();
+    try {
+      hideAll(); G.state = 'loading'; G.fadeTarget = 0;
+      await loadStage(stage);
+    } finally { flowBusy = false; }
     showHud(true);
     ui.cardNum.textContent = `Fase ${stage + 1} de 5`; ui.cardName.textContent = G.lv.name;
     show(ui.card, true);
     G.fade = 0; G.fadeTarget = 1; G.state = 'playing'; syncMusic();
     EV.emit('stageStart', stage);
-    setTimeout(() => show(ui.card, false), 2300);
-    if (stage === 0) setTimeout(() => { if (G.state === 'playing') toast(matchMedia('(pointer:coarse)').matches ? 'Bater: dá um tabefe nos bichos' : 'J: dá um tabefe nos bichos', 2600); }, 2600);
+    flowLater(() => show(ui.card, false), 2300);
+    if (stage === 0) flowLater(() => { if (G.state === 'playing') toast(matchMedia('(pointer:coarse)').matches ? 'Bater: dá um tabefe nos bichos' : 'J: dá um tabefe nos bichos', 2600); }, 2600);
   }
   function togglePause() {
     if (G.state === 'playing') { G.state = 'paused'; show(ui.pause, true); syncMusic(); }
@@ -742,8 +764,12 @@
   }
   function placeTitlePlayer() { const tx = 300; const ty = surfaceBelow(tx, 0); player.x = tx; player.grounded = true; player.y = ty - player.h; player.invuln = 0; player.vx = 0; player.vy = 0; }
   async function toTitle() {
-    hideAll(); showHud(false);
-    await loadStage(0);
+    if (flowBusy) return;
+    flowBusy = true; clearFlowTimers();
+    try {
+      hideAll(); showHud(false);
+      await loadStage(0);
+    } finally { flowBusy = false; }
     placeTitlePlayer();
     G.state = 'title'; G.fadeTarget = 1; show(ui.title, true); syncMusic();
   }
@@ -752,7 +778,8 @@
   let last = performance.now(), accFps = 0, nFps = 0;
   function frame(now) {
     requestAnimationFrame(frame);
-    let dt = Math.min(0.05, (now - last) / 1000); last = now;
+    // o 1º timestamp do rAF pode ser anterior ao performance.now() de `last`: dt negativo inverteria a física por um quadro
+    let dt = clamp((now - last) / 1000, 0, 0.05); last = now;
     // qualidade adaptativa
     accFps += dt; nFps++;
     if (accFps > 2.5) {
@@ -821,6 +848,8 @@
     show, ui, togglePause, toTitle, startStage, beginRun, moveFocus, topScreen, syncMusic
   };
   RC.game = API;
+  // contexto WebGL perdido (celular trocou de app): pausa para não perder tempo de jogo enquanto a tela está preta
+  EV.on('glLost', () => { if (G.state === 'playing') togglePause(); });
 
   window.__rc = { atlas: () => atlas, G, player, keys, step: (dt) => updateWorld(dt), groundTop, surfaceBelow, PH, R: () => R, loadStage, startStage, beginRun, togglePause, teleport: (x) => { const y = surfaceBelow(x, 0); spawnPlayer(x, y); G.camX = G.camTarget = clamp(x - WW * 0.4, 0, G.lv.width - WW); } };
   boot();
