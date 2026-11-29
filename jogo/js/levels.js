@@ -55,7 +55,9 @@
         lv.enemies.push(Object.assign({ type, left: (c0 + 0.5) * T, right: (c1 + 0.5) * T, y: row * T, speed: SPEED[type] }, o));
       },
       cp(c) { lv.checkpoints.push({ x: c * T + 16, y: g[c] * T }); },
-      crate(c, gold) { lv.props.push({ type: 'crate', x: c * T + 16, y: g[c] * T, golden: !!gold }); },
+      /* bloco estilo Mario: a base fica 3 linhas (96 px) acima do chão, alcançável com cabeçada a partir do chão */
+      crate(c, gold, rows) { lv.props.push({ type: 'crate', x: c * T + 16, y: g[c] * T - (rows || 3) * T, golden: !!gold }); },
+      blocks(c, n, goldAt) { for (let i = 0; i < n; i++) B.crate(c + i * 2, i === goldAt); },
       spring(c) { lv.props.push({ type: 'spring', x: c * T + 16, y: g[c] * T }); },
       vine(x, y, len) { lv.vines.push({ x: Math.round(x), y, len }); },
       rope(x, y0, y1) { lv.ropes.push({ x: Math.round(x), y0, y1 }); },
@@ -92,7 +94,7 @@
      Ritmo: calmo → leve (bicho) → respiro (lago) → atenção (cipó) → pico (tronco + bichos) → respiro → fim. */
   function stage0() {
     const B = builder(0), X = B.X, lv = B.lv;
-    B.run(18, 13); B.line(X(6), 392, 8, 40);
+    B.run(18, 13); B.line(X(6), 392, 8, 40); B.blocks(9, 3, 2);         // 1º contato: cabeçada nos blocos
     B.run(10, 12); B.crate(23); B.arc(X(16), 392, X(19), 360, 3, 30);
     B.run(12, 11); B.arc(X(26), 360, X(29), 328, 3, 30);
     B.enemy('ant', 31, 38);
@@ -136,7 +138,7 @@
      Ritmo: aquecimento → subida (tensão de altura) → respiro na água → quebra-cabeça (alavanca) → pico (ilha) → fim. */
   function stage1() {
     const B = builder(1), X = B.X, lv = B.lv;
-    B.run(16, 13); B.line(X(6), 392, 7, 40);
+    B.run(16, 13); B.line(X(6), 392, 7, 40); B.blocks(9, 3, 1);
     const c1 = B.run(12, 12); B.enemy('wasp', c1 + 3, c1 + 9); B.line(X(c1 + 2), 360, 5, 40);
     B.gap(4); B.arc(X(28), 360, X(32), 360, 3, 40);
     const c2 = B.run(12, 12); B.enemy('toad', c2 + 6, c2 + 6); B.crate(c2 + 2);
@@ -184,7 +186,7 @@
      Ritmo: aquecimento → salto de fé (cipó) → respiro (gaiola) → exploração (alto) → pico (2 cipós) → corrida. */
   function stage2() {
     const B = builder(2), X = B.X, lv = B.lv;
-    B.run(15, 13); B.line(X(6), 392, 6, 40);
+    B.run(15, 13); B.line(X(6), 392, 6, 40); B.blocks(8, 2, 1);
     const p1 = B.pool(8, 13, 3); B.line(X(p1 + 1), 404, 6, 36); B.secret(X(p1 + 6), 488, 'fundo do lago');
     const c1 = B.run(14, 13); B.enemy('ant', c1 + 3, c1 + 9); B.cp(c1 + 11);
     const g1 = B.gap(10);                                             // 37..46 abismo com cipó
@@ -266,7 +268,7 @@
      Ritmo: encantamento → ação → salto → exploração → quebra-cabeça → respiro → chefe. */
   function stage4() {
     const B = builder(4), X = B.X, lv = B.lv;
-    B.run(15, 13); B.line(X(6), 392, 6, 40);
+    B.run(15, 13); B.line(X(6), 392, 6, 40); B.blocks(7, 3, 2);
     const p1 = B.pool(20, 13, 3);                                     // 15..34 lago das lanternas
     B.raft(X(p1) + 8, X(p1 + 11), 426, 96, 50); B.raft(X(p1 + 9), X(p1 + 20) - 8, 426, 96, 64);
     B.vine(X(p1 + 6) + 16, 110, 190); B.vine(X(p1 + 14) + 16, 110, 190);

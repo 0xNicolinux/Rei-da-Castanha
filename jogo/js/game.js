@@ -440,6 +440,15 @@
         player.vy = 0; player.grounded = true;
       }
     }
+    // cabeçada por baixo em blocos (estilo Mario): bate a cabeça, para a subida e avisa o bloco
+    if (player.vy < 0 && RC.props) for (const b of RC.props.solids()) {
+      const prevTop = prevBottom - player.h;
+      if (player.x + player.w > b.x0 + 4 && player.x < b.x1 - 4 && prevTop >= b.bottom - 2 && player.y <= b.bottom) {
+        player.y = b.bottom; player.vy = 60; player.jumping = false;
+        EV.emit('headBump', b.ref, player);
+        break;
+      }
+    }
     if (player.grounded && !wasGrounded) {
       player.landT = 0.12; sfx('land', 0.2);
       player.glideT = GLIDE.MAX; player.gliding = false; player.chain = 0; player.airDash = true; player.airJump = true;

@@ -1,34 +1,54 @@
 /* Rei da Castanha: props interativos (módulo plugado via RC.events / RC.game).
    - spring: cogumelo-trampolim; cair em cima (ou pular de cima dele) lança bem alto, até o galho secreto.
-   - crate: caixote quebrável (soco ou pisão) que solta castanhas.
+   - crate: bloco flutuante estilo Mario. Cabeçada por baixo: o bloco pula e solta uma castanha (até HITS
+     vezes; o dourado solta a dourada no último). Vazio, fica escuro e segue firme como plataforma.
+     A Pancada do Rei por cima quebra e solta o que sobrou; o tabefe de lado tira uma castanha.
    - lanterns: lanternas penduradas nos galhos nas fases 4 e 5 (só visual). */
 (function () {
   'use strict';
   const RC = window.RC, EV = RC.events;
   const CW = 20, CH = 40, CS = 1.25;        // caixote: corpo 40x40, sprite 36 texels a 1.25x (corpo = hitbox)
+  const HITS = 3;                           // castanhas por bloco, uma por cabeçada
   let props = [], lanterns = [], prev = { vy: 0, g: false };
 
   const G = () => RC.game.G;
   const rect = (n) => RC.game.rects && RC.game.rects[n];
 
   EV.on('stageLoaded', (lv) => {
-    props = (lv.props || []).map((p) => Object.assign({ squash: 0, broken: false, shake: 0, bob: Math.random() * 6 }, p));
+    props = (lv.props || []).map((p) => Object.assign({ squash: 0, broken: false, shake: 0, bob: Math.random() * 6, hits: HITS, bump: 0 }, p));
     lanterns = (lv.lanterns || []).map((l) => Object.assign({ ph: Math.random() * 6 }, l));
-    prev = { vy: 0, g: false };
+    prev = { vy: 0, g: false }; pops = [];
   });
 
-  function breakCrate(c, how) {
+  /* como a moeda do Mario: uma castanha sobe do bloco e some (só visual) e a de verdade nasce no Rei,
+     que a pega no quadro seguinte. Soltar a castanha em cima do bloco a deixava presa lá. */
+  let pops = [];
+  function popNut(c, golden) {
+    const g = G(), api = RC.game, p = api.player;
+    pops.push({ x: c.x, y: c.y - CH, t: 0, golden: !!golden });
+    g.nuts.push({ x: p.x + p.w / 2, y: p.y + p.h / 2, golden: !!golden, taken: false, ph: 0, mag: true });
+    api.burst('spark', c.x, c.y - CH, 8, 160, { col: golden ? [1, 0.85, 0.3] : [1, 0.75, 0.4], life: 0.4 });
+    api.sfx('item', 0.32, golden ? 1.3 : 1.1);
+  }
+  function hitBlock(c) {
+    if (c.broken) return;
+    const api = RC.game;
+    c.bump = 1; c.shake = 0.12;
+    if (c.hits > 0) { c.hits--; popNut(c, c.golden && c.hits === 0); }
+    else { api.sfx('land', 0.25, 1.4); api.burst('dust', c.x, c.y, 4, 70, { life: 0.3 }); }   // vazio: só o "toc"
+  }
+  function breakCrate(c) {
     const g = G(), api = RC.game;
     c.broken = true; c.t = 0;
     api.burst('spark', c.x, c.y - 14, 12, 210, { col: [0.75, 0.5, 0.25], life: 0.5 });
-    api.burst('dust', c.x, c.y - 6, 6, 120, { life: 0.4 });
+    api.burst('leaf', c.x, c.y - 20, 6, 260, { name: 'crate_piece_1', g: 900, vr: 10, life: 0.9 });
     api.sfx('land', 0.34, 0.8); api.sfx('item', 0.2, 0.7);
-    const n = c.golden ? 3 : 3;
-    for (let i = 0; i < n; i++) {
-      g.nuts.push({ x: c.x + (i - 1) * 16, y: c.y - CH - 6, golden: c.golden && i === 1, taken: false, ph: i, mag: false, vy: -300 - i * 40, drop: true });
+    for (let i = 0; i < c.hits; i++) {
+      g.nuts.push({ x: c.x + (i - (c.hits - 1) / 2) * 16, y: c.y - CH - 6, golden: c.golden && i === c.hits - 1, taken: false, ph: i, mag: false, vy: -300 - i * 40, drop: true });
     }
-    if (how === 'stomp') { const p = api.player; p.vy = -420; p.jumping = false; p.sx = 0.85; p.sy = 1.2; }
+    c.hits = 0;
   }
+  EV.on('headBump', (c) => { if (c && c.type === 'crate') hitBlock(c); });
 
   // onda da Pancada do Rei quebra caixotes por perto
   function breakSlab(c) {
@@ -41,7 +61,8 @@
   }
   EV.on('pound', (x, y) => {
     for (const c of props) if (c.type === 'slab' && !c.broken && Math.abs(c.x - x) < 90 && Math.abs(c.y - y) < 50) breakSlab(c);
-    for (const c of props) if (c.type === 'crate' && !c.broken && Math.abs(c.x - x) < 120 && Math.abs(c.y - y) < 46) breakCrate(c, 'punch');
+    // a Pancada por cima (o Rei cai no topo do bloco) ou a onda ao lado quebram o bloco
+    for (const c of props) if (c.type === 'crate' && !c.broken && Math.abs(c.x - x) < 120 && Math.abs(c.y - CH - y) < 60) breakCrate(c);
   });
 
   EV.on('update', (dt) => {
@@ -51,6 +72,7 @@
     for (const s of props) {
       if (s.broken) { s.t += dt; continue; }
       if (s.squash > 0) s.squash = Math.max(0, s.squash - dt * 3.2);
+      if (s.bump > 0) s.bump = Math.max(0, s.bump - dt * 7);
       if (s.shake > 0) s.shake -= dt;
       if (s.type === 'slab') continue;
       if (Math.abs(pcx - s.x) > 60) continue;
@@ -66,20 +88,20 @@
         }
       } else if (s.type === 'crate') {
         const top = s.y - CH;
-        // pisão forte (queda rápida) quebra; pouso suave apenas fica em cima (o caixote é sólido)
-        if ((p.vy > 330 || (p.grounded && !prev.g && prev.vy > 330)) && p.x + p.w > s.x - CW && p.x < s.x + CW && bottom >= top - 2 && bottom <= top + 18) { breakCrate(s, 'stomp'); continue; }
-        // soco
+        // tabefe de lado: tira uma castanha (como uma cabeçada)
         if (p.atk > 0 && s.hitId !== p.atkId) {
           const f = p.facing, hx = f > 0 ? p.x + p.w - 8 : p.x - 50, hy = p.y - 10, hh = p.h + 18;
-          if (hx < s.x + CW && hx + 58 > s.x - CW && hy < s.y && hy + hh > top) { s.hitId = p.atkId; breakCrate(s, 'punch'); }
+          if (hx < s.x + CW && hx + 58 > s.x - CW && hy < s.y && hy + hh > top) { s.hitId = p.atkId; hitBlock(s); }
         }
       }
     }
+    for (const q of pops) q.t += dt;
+    pops = pops.filter((q) => q.t < 0.45);
     prev.vy = p.vy; prev.g = p.grounded;
   });
 
-  RC.props = { CW, CH,
-    solids: () => props.filter((c) => (c.type === 'crate' || c.type === 'slab') && !c.broken).map((c) => { const w = c.type === 'slab' ? 32 : CW; return { x0: c.x - w, x1: c.x + w, top: c.y - CH, bottom: c.y }; }),
+  RC.props = { CW, CH, list: () => props,
+    solids: () => props.filter((c) => (c.type === 'crate' || c.type === 'slab') && !c.broken).map((c) => { const w = c.type === 'slab' ? 32 : CW; return { x0: c.x - w, x1: c.x + w, top: c.y - CH, bottom: c.y, ref: c }; }),
     addSlab: (x, y, onBreak) => { const c = { type: 'slab', x, y, squash: 0, broken: false, shake: 0, bob: 0, onBreak }; props.push(c); return c; } };
 
   function box(x, y, w, h, col) {
@@ -93,7 +115,8 @@
     if (api.G.state === 'title') return;                    // tela inicial limpa atrás do título
     for (const s of props) {
       if (s.x < cam - 60 || s.x > cam + 1020) continue;
-      { const gr = rect('glow'); if (gr && !s.broken) api.R.sprite(api.atlas.set, gr, s.x - 26, s.y - 4, 52 / gr.w, 9 / gr.h, { col: [0, 0, 0, 0.38], lit: 0, noSnap: true }); }   // sombra de contato
+      { const gr = rect('glow'), fy = s.type === 'crate' ? api.surfaceBelow(s.x, s.y + 2) : s.y;
+        if (gr && !s.broken && fy < 1e8) api.R.sprite(api.atlas.set, gr, s.x - 26, fy - 4, 52 / gr.w, 9 / gr.h, { col: [0, 0, 0, s.type === 'crate' ? 0.22 : 0.38], lit: 0, noSnap: true }); }   // sombra
       if (s.type === 'spring') {
         const r = rect('mush_2'); if (!r) continue;
         const sq = Math.sin(s.squash * Math.PI) * s.squash;
@@ -105,7 +128,9 @@
       } else if (s.type === 'crate' && !s.broken) {
         const r = rect('crate');
         const sh = s.shake > 0 ? Math.sin(s.shake * 60) * 2 : 0;
-        if (r) { api.spr('crate', s.x - 18 * CS + sh, s.y - 34 * CS, CS, CS); continue; }
+        const up = -Math.sin(s.bump * Math.PI) * 8;                                 // pulinho da cabeçada
+        const k = s.hits > 0 ? 1 : 0.5, gold = s.golden && s.hits > 0;
+        if (r) { api.spr('crate', s.x - 18 * CS + sh, s.y - 34 * CS + up, CS, CS, { col: gold ? [1.15, 1, 0.6, 1] : [k, k * 0.95, k * 0.9, 1], emit: s.hits > 0 ? 0.12 + 0.08 * Math.sin(t * 4 + s.bob) : 0 }); continue; }
         const x = s.x - 17 + sh, y = s.y - 30;
         box(x, y, 34, 30, [0.36, 0.2, 0.09, 1]);
         box(x + 2, y + 2, 30, 26, [0.7, 0.46, 0.22, 1]);
@@ -114,6 +139,11 @@
         box(x + 2, y + 2, 4, 26, [0.85, 0.6, 0.3, 1]);
         if (s.golden) box(x + 2, y + 1, 30, 3, [1, 0.82, 0.25, 1]);
       }
+    }
+    for (const q of pops) {                                                       // castanha subindo do bloco
+      const r = rect('acorn_1'); if (!r) break;
+      const u = q.t / 0.45, y = q.y - 70 * Math.sin(u * Math.PI * 0.75);
+      api.spr('acorn_' + (1 + (Math.floor(q.t * 20) % 3)), q.x - r.w, y - r.h * S, S, S, { emit: 0.6, col: q.golden ? [1.3, 1.1, 0.5, 1 - u * u] : [1, 1, 1, 1 - u * u] });
     }
     for (const l of lanterns) {
       if (l.x < cam - 40 || l.x > cam + 1000) continue;
