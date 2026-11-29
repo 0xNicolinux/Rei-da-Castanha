@@ -191,9 +191,17 @@
     const g = api(), r = g.rects.glow; if (!r) return;
     g.R.sprite(g.atlas.set, r, x - 32 * s, y - 32 * s, s, s, { col, lit: 0, noSnap: true });
   }
+  /* os quadros das irmãs (90x58, herdados do Rei) têm 9 texels vazios abaixo dos pés e o corpo fora do centro
+     (medido no atlas: pés na linha 48, corpo centrado perto da coluna 37). Sem isto elas flutuam ~18 px. */
+  const FIG = { irma: { cx: 37, feet: 9 } };
+  const figOf = (name) => FIG[(name.match(/^npc_(irma)/) || [])[1]] || null;
   function drawNpc(name, x, footY, t, flip, k) {
-    const g = api(), [r, nm] = npcRect(name, t), Sk = g.S * (k || 1);
-    if (r) { g.spr(nm, x - r.w * Sk / 2, footY - r.h * Sk, (flip || 1) * Sk, Sk, { emit: 0.05 }); return r.h * Sk; }   // o quadro é desenhado da esquerda para a direita nos dois sentidos: centra em x
+    const g = api(), [r, nm] = npcRect(name, t), Sk = g.S * (k || 1), fg = figOf(name), f = flip || 1;
+    if (r) {
+      const cx = fg ? (f > 0 ? fg.cx : r.w - fg.cx) : r.w / 2;             // coluna do corpo, já considerando o espelhamento
+      g.spr(nm, x - cx * Sk, footY - r.h * Sk + (fg ? fg.feet * Sk : 0), f * Sk, Sk, { emit: 0.05 });
+      return r.h * Sk;
+    }
     const c = COL[name.replace('npc_', '')] || [1, 1, 1];            // boneco simples
     dotRect(x - 14, footY - 40, 28, 36, [c[0], c[1], c[2], 1]);
     dotRect(x - 11, footY - 62, 22, 22, [c[0] * 1.1, c[1] * 1.1, c[2] * 1.1, 1]);
@@ -208,7 +216,8 @@
     const r = nm && g.rects[nm];
     if (!r) { drawNpc(f.name, f.x, f.y, t, f.dir || 1); return; }
     const flip = f.dir || 1;
-    g.spr(nm, f.x - r.w * g.S / 2, f.y - r.h * g.S, flip * g.S, g.S, { emit: 0.05 });
+    const fg = FIG.irma, cx = flip > 0 ? fg.cx : r.w - fg.cx;
+    g.spr(nm, f.x - cx * g.S, f.y - r.h * g.S + fg.feet * g.S, flip * g.S, g.S, { emit: 0.05 });
   }
 
   /* ------------------------------------------------------------ utilidades de posição */
@@ -544,7 +553,7 @@
       dotRect(c.x + sw * 0.4 - 1, bottom - 230, 3, 126, [0.55, 0.38, 0.18, 1]);                 // corda de onde a gaiola pende
       if (c.state === 'hang') {
         cg();                                                                                     // fundo e grades
-        drawNpc(c.name, c.x + sw + (c.i ? -5 : 6), bottom - 4, t, c.i ? -1 : 1, 0.78);              // a irmã dentro, de frente para as grades
+        drawNpc(c.name, c.x + sw, bottom - 8, t, c.i ? -1 : 1, 0.78);              // a irmã dentro, de frente para as grades
         g.spr(`gaiola_${1 + (Math.floor(t * 2.2) % 2)}`, c.x - 36 + sw, bottom - 104, g.S, g.S, { emit: 0.05, col: [1, 1, 1, 0.55] });   // grades por cima dela
       } else cg();
     }
