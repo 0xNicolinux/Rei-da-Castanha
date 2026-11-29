@@ -250,14 +250,14 @@
     const c3 = B.run(22, 13); B.enemy('beetle', c3 + 9, c3 + 15); B.line(X(c3 + 4), 392, 4, 40); B.cp(c3 + 2);   // 80..101
     const p2 = B.pool(12, 13, 3);                                     // 102..113 ponte de corda sobre o lago
     B.bridge('rope', X(p2), X(p2 + 12), 416); B.line(X(p2 + 2), 470, 6, 36); B.secret(X(p2 + 10), 488, 'fundo do lago');
-    const c4 = B.run(28, 13); B.enemy('ant', c4 + 14, c4 + 20);       // 114..141
+    const c4 = B.run(28, 13); B.enemy('ant', c4 + 12, c4 + 17);       // 114..141
     B.cp(c4 + 3); B.line(X(c4 + 5), 392, 6, 40); B.arc(X(c4 + 20), 392, X(c4 + 26), 392, 4, 50);
     B.plat(X(c4 + 22), 290, 4 * T); B.secret(X(c4 + 24), 262, 'galho alto');
     const g2 = B.gap(6);                                              // 142..147 tronco seco
     B.bridge('log', X(g2), X(g2 + 6), 416);
-    const c5 = B.run(22, 13); B.enemy('hopper', c5 + 12, c5 + 18); B.cp(c5 + 3);   // sapo longe do último lampião
+    const c5 = B.run(22, 13); B.enemy('hopper', c5 + 6, c5 + 11); B.cp(c5 + 3);   // sapo longe do último lampião
     B.finish(13);
-    lv.mission = { lamps: [X(14), X(44), X(88), X(124), X(158)], ambush: [1, 3] };
+    lv.mission = { lamps: [X(14), X(50), X(96), X(134), X(165)], ambush: [1, 3] };   // ≥14 colunas dos postes de checkpoint (cp), para não parecerem dois postes colados
     return B.done();
   }
 

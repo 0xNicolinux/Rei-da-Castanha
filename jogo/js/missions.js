@@ -191,9 +191,9 @@
     const g = api(), r = g.rects.glow; if (!r) return;
     g.R.sprite(g.atlas.set, r, x - 32 * s, y - 32 * s, s, s, { col, lit: 0, noSnap: true });
   }
-  function drawNpc(name, x, footY, t, flip) {
-    const g = api(), [r, nm] = npcRect(name, t);
-    if (r) { g.spr(nm, x - (flip < 0 ? -r.w * g.S / 2 : r.w * g.S / 2), footY - r.h * g.S, (flip || 1) * g.S, g.S, { emit: 0.05 }); return r.h * g.S; }
+  function drawNpc(name, x, footY, t, flip, k) {
+    const g = api(), [r, nm] = npcRect(name, t), Sk = g.S * (k || 1);
+    if (r) { g.spr(nm, x - r.w * Sk / 2, footY - r.h * Sk, (flip || 1) * Sk, Sk, { emit: 0.05 }); return r.h * Sk; }   // o quadro é desenhado da esquerda para a direita nos dois sentidos: centra em x
     const c = COL[name.replace('npc_', '')] || [1, 1, 1];            // boneco simples
     dotRect(x - 14, footY - 40, 28, 36, [c[0], c[1], c[2], 1]);
     dotRect(x - 11, footY - 62, 22, 22, [c[0] * 1.1, c[1] * 1.1, c[2] * 1.1, 1]);
@@ -208,7 +208,7 @@
     const r = nm && g.rects[nm];
     if (!r) { drawNpc(f.name, f.x, f.y, t, f.dir || 1); return; }
     const flip = f.dir || 1;
-    g.spr(nm, f.x - (flip < 0 ? -r.w * g.S / 2 : r.w * g.S / 2), f.y - r.h * g.S, flip * g.S, g.S, { emit: 0.05 });
+    g.spr(nm, f.x - r.w * g.S / 2, f.y - r.h * g.S, flip * g.S, g.S, { emit: 0.05 });
   }
 
   /* ------------------------------------------------------------ utilidades de posição */
@@ -535,13 +535,17 @@
     const vis = (x) => x > cam - 120 && x < cam + g.WW + 120;
     const lv = M.lv;
     const npc = M.s < 3 ? 'npc_corvo' : null;
-    if (npc) { const u = urubuSpot(lv); if (vis(u.x)) { drawPerch(u, t); drawNpc(npc, u.x - 34, u.py + 2, t, -1); } }   // -34: o sprite do urubu tem folga à esquerda no quadro
+    if (npc) { const u = urubuSpot(lv); if (vis(u.x)) { drawPerch(u, t); drawNpc(npc, u.x + 4, u.py + 2, t, -1); } }   // +4: o sprite do urubu tem folga no quadro
     if (M.s === 2) for (const c of M.cap) {
       if (!vis(c.x) || c.state === 'free') continue;
       const sw = Math.sin(t * 2 + c.i) * 3, bottom = c.state === 'hang' ? c.foot - 56 : c.fy;
-      if (c.state === 'hang') drawNpc(c.name, c.x + sw, bottom - 8, t, c.i ? -1 : 1);
+      const cg = () => g.spr(`gaiola_${1 + (Math.floor(t * 2.2) % 2)}`, c.x - 36 + sw, bottom - 104, g.S, g.S, { emit: 0.05 });
       dotRect(c.x + sw * 0.4 - 1, bottom - 230, 3, 126, [0.55, 0.38, 0.18, 1]);                 // corda de onde a gaiola pende
-      g.spr(`gaiola_${1 + (Math.floor(t * 2.2) % 2)}`, c.x - 36 + sw, bottom - 104, g.S, g.S, { emit: 0.05 });
+      if (c.state === 'hang') {
+        cg();                                                                                     // fundo e grades
+        drawNpc(c.name, c.x + sw + (c.i ? -5 : 6), bottom - 4, t, c.i ? -1 : 1, 0.78);              // a irmã dentro, de frente para as grades
+        g.spr(`gaiola_${1 + (Math.floor(t * 2.2) % 2)}`, c.x - 36 + sw, bottom - 104, g.S, g.S, { emit: 0.05, col: [1, 1, 1, 0.55] });   // grades por cima dela
+      } else cg();
     }
     if (M.s === 3) for (const l of M.lamps) {
       if (!vis(l.x)) continue;
