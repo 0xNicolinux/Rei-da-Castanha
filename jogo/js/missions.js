@@ -21,13 +21,13 @@
      Falas de até ~90 caracteres (caixa de diálogo de celular).
      Capanga Ursinho: terceirizado, só quer bater o ponto. Mel: negocia tudo. Noz: uma palavra resolve.
      Gambá: caminhoneiro calado; não dirige no escuro desde "aquela vez".
-     Barão Urso: ídolo esquecido, carente, acha que tudo é show business. */
+     Barão Ogro: ogro de porrete, ídolo esquecido, carente, acha que tudo é show business; os ursos são capangas dele. */
   const L = (e, t) => ({ e, t });             // fala com emoção: angry | happy | shock
   const D = (who, portrait, ...lines) => ({ who, portrait, lines });
   const URUBU = 'Urubu Fofoqueiro';
   const CARDS = [
     ['Todo dia o Rei conta o estoque antes do café.', 'Hoje ele contou até zero'],
-    ['O Barão Urso marcou um show.', 'O Rei não foi convidado. Vai mesmo assim'],
+    ['O Barão Ogro marcou um show.', 'O Rei não foi convidado. Vai mesmo assim'],
     ['No Cipoal, chão é boato.', 'Quem erra o cipó toma banho'],
     ['A gangue apagou os lampiões e subiu as pontes.', 'O Gambá não dirige no escuro. Nunca mais'],
     ['Lua cheia, palco montado, ingresso roubado.', 'O Barão já está passando o som']
@@ -72,15 +72,15 @@
     D(URUBU, 'corvo', 'importada de onde?'), D('Rei', 'rei', L('angry', 'Da minha despensa! Próxima pergunta!')),
     D(URUBU, 'corvo', '...rei da castanha.', 'tá bom.'),
     D('Rei', 'rei', L('angry', 'Eu falei NÃO!'))];
-  const BOSS_INTRO = [D('Barão Urso', 'barao', 'Sua Majestade! Na primeira fila! Eu sabia que você não ia perder.'),
+  const BOSS_INTRO = [D('Barão Ogro', 'barao', 'Sua Majestade! Na primeira fila! Eu sabia que você não ia perder.'),
     D('Rei', 'rei', 'Doze mil castanhas, Barão.'),
-    D('Barão Urso', 'barao', 'Ninguém vem ver o Barão de graça. Mas com comida liberada, veio a floresta inteira!'),
+    D('Barão Ogro', 'barao', 'Ninguém vem ver o Barão de graça. Mas com comida liberada, veio a floresta inteira!'),
     D('Rei', 'rei', L('angry', 'Comida MINHA! Eu não durmo há três dias!')),
-    D('Barão Urso', 'barao', L('angry', 'É show business, baixinho! Luzes!'))];
-  const RHYME = [D('Barão Urso', 'barao', L('angry', 'Eu sou o Barão, o dono do refrão! Você é rei de despensa vazia, irmão!')),
-    D('Barão Urso', 'barao', L('angry', 'Rimo com trovão, com furacão, com... com... requeijão!'), 'Não, pera. Essa não valeu.')];
+    D('Barão Ogro', 'barao', L('angry', 'É show business, baixinho! Luzes!'))];
+  const RHYME = [D('Barão Ogro', 'barao', L('angry', 'Eu sou o Barão, o dono do refrão! Você é rei de despensa vazia, irmão!')),
+    D('Barão Ogro', 'barao', L('angry', 'Rimo com trovão, com furacão, com... com... requeijão!'), 'Não, pera. Essa não valeu.')];
   const DONE = [
-    [D('Rei', 'rei', L('shock', '"Barão Urso: o retorno. Comida liberada." Ele me roubou... pra fazer um SHOW?')),
+    [D('Rei', 'rei', L('shock', '"Barão Ogro: o retorno. Comida liberada." Ele me roubou... pra fazer um SHOW?')),
       D(URUBU, 'corvo', 'ninguém ia num show dele de graça. agora vão. comendo o seu estoque.'),
       D('Rei', 'rei', 'Eu vou nesse show.'), D(URUBU, 'corvo', 'vai comprar ingresso?'),
       D('Rei', 'rei', L('angry', 'Eu vou subir naquele palco e arrancar o microfone da mão dele.'))],
@@ -94,11 +94,11 @@
       D('Rei', 'rei', L('happy', 'E eu toco o terror. Mas antes eu vou sentar um pouco. Minhas pernas tão tremendo.'))],
     [D('Gambá', 'texugo', 'Chegamos.'), D('Rei', 'rei', 'Só isso? Eu acendi lampião, baixei ponte, apanhei de besouro! Quase morri!'),
       D('Gambá', 'texugo', '...Chegamos, Majestade.')],
-    [D('Barão Urso', 'barao', L('shock', 'Sabe quantas vezes me chamaram pra tocar em dez anos? Nenhuma. Nem em chá de bebê.')),
+    [D('Barão Ogro', 'barao', L('shock', 'Sabe quantas vezes me chamaram pra tocar em dez anos? Nenhuma. Nem em chá de bebê.')),
       D('Rei', 'rei', 'Você roubou doze mil castanhas porque ninguém te chamou pra tocar?'),
-      D('Barão Urso', 'barao', 'Falando assim parece ruim.'),
+      D('Barão Ogro', 'barao', 'Falando assim parece ruim.'),
       D('Rei', 'rei', 'O Rei não perdoa. O Rei divide. E você carrega o amplificador de volta. Nas costas.'),
-      D('Barão Urso', 'barao', L('happy', 'Roadie! Aceito! Tem crachá?'))]
+      D('Barão Ogro', 'barao', L('happy', 'Roadie! Aceito! Tem crachá?'))]
   ];
   const EPILOGUE = ['Doze mil nozes de volta à despensa.', 'Ninguém teve coragem de corrigir o Rei'];
   const TITLE = ['Pega ladrão', 'Peças da guitarra', 'As duas irmãs', 'Estrada escura', 'Duelo no palco'];
@@ -306,7 +306,7 @@
   const CATCH = [
     [D('Capanga Ursinho', 'capanga', L('shock', 'Ai! Pera aí, pera aí! Eu só carrego, quem manda é outro!')), D('Rei', 'rei', L('angry', 'Então larga o saco e fala quem manda!'))],
     [D('Capanga Ursinho', 'capanga', 'De novo? Moço, eu ganho por hora. Isso aqui não tá valendo a pena.')],
-    [D('Capanga Ursinho', 'capanga', L('shock', 'Tá bom, tá bom! Foi o Barão! O Barão Urso!'), 'Tá tudo nesse papel aí. Não conta que fui eu, pelo amor.')]
+    [D('Capanga Ursinho', 'capanga', L('shock', 'Tá bom, tá bom! Foi o Barão! O Barão Ogro!'), 'Tá tudo nesse papel aí. Não conta que fui eu, pelo amor.')]
   ];
   const PART_LINE = { item_corda: 'Uma corda. Um problema a menos. Sobram uns quarenta.', item_palheta: 'Mergulhei num lago por causa de uma palheta. Essa é a minha vida agora.', item_amp: L('happy', 'O amplificador! Pesa mais do que eu. Mas é meu. Agora é meu.') };
 
@@ -494,7 +494,7 @@
   }
   const ITEM_COL = { item_corda: [0.8, 0.88, 1], item_palheta: [1, 0.8, 0.5], item_amp: [1, 0.85, 0.5], item_chave: [1, 0.9, 0.3], item_panfleto: [1, 0.85, 0.6], item_saco: [1, 0.8, 0.4] };
   function boss(x, footY, t, dir, sc, anim, tint, extra) {        // o Barão e seus capangas: mesmo sprite, escalas e tons diferentes
-    const g = api(), nm = frameOf('boss_' + (anim || 'walk'), 6, t, 7), r = g.rects[nm]; if (!r) return;
+    const g = api(), nm = frameOf('bear_' + (anim || 'walk'), 6, t, 7), r = g.rects[nm]; if (!r) return;
     const k = (tint || [1, 1, 1]), br = (anim || 'walk') === 'idle' ? 1 + Math.sin(t * 2.4 + x * 0.01) * 0.025 : 1;   // parado: respira
     g.spr(nm, x - (dir > 0 ? 0 : -r.w * g.S * sc) - r.w * g.S * sc / 2 * (dir > 0 ? 1 : -1) * 1, footY - r.h * g.S * sc * br + 4, (dir > 0 ? -1 : 1) * g.S * sc, g.S * sc * br, Object.assign({ col: [k[0], k[1], k[2], 1], emit: 0.04 }, extra));
   }

@@ -262,7 +262,7 @@
   /* ================================================================ FASE 5 · Festival Sob a Lua
      Tema: o festival do Barão; lanternas, jangadas e andaimes de palco.
      Caminho: lago das lanternas (2 jangadas ou cipós) → bichos → abismo com cipós → andaime alto (opcional) →
-              tronco seco → lago com jangada → arena do palco: duelo com o Barão Urso → caminhão.
+              tronco seco → lago com jangada → arena do palco: duelo com o Barão Ogro → caminhão.
      Missão: derrotar o Barão no palco.
      Segredos: lanterna mais alta do lago, topo do andaime, fundo do último lago.
      Ritmo: encantamento → ação → salto → exploração → quebra-cabeça → respiro → chefe. */

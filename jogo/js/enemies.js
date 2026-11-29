@@ -9,7 +9,7 @@
      beetle_1..4      besouro blindado andando       54x40     beetle_flip_1..2 de barriga p/ cima (perninhas mexendo)
      toad_1..2        sapo parado (respira)          46x36     toad_puff_1..2 papo inflando   toad_spit (1) cuspindo   toad_hurt (1)
      proj_glob_1..2   bola de gosma do sapo          14x14
-     boss_idle_1..4   Barão Urso parado          80x80     boss_walk_1..4  boss_wind_1..2 (carregando, o 2 é vermelho)
+     boss_idle_1..4   o chefe (Ogro de porrete, Gothicvania/Ansimuz) parado   boss_smash_1..7 porretada     boss_walk_1..4  boss_wind_1..2 (carregando, o 2 é vermelho)
      boss_dash_1..2   investida com o saco de escudo           boss_jump_1..2 (subindo, descendo)   boss_slam_1 (pousou)
      boss_throw_1..2  arremesso (levanta, solta)               boss_hurt_1..2   boss_tired_1 (zonzo)
      fx_star          estrelinha de tontura 11x10      fx_excl  "!" de alerta 6x12     fx_shock  poeira da onda de choque 48x22
@@ -320,7 +320,7 @@
     drawDead(e, t) { if (!e.dd) launch(e, 'punch'); drawBody(e, t, 'toad_hurt', { max: e.dd && e.dd.squash ? 1.1 : 1.5, restK: 0.3 }); return true; }
   };
 
-  /* ---------------------------------------------------------------- CHEFE: Barão Urso, o ladrão das castanhas */
+  /* ---------------------------------------------------------------- CHEFE: Barão Ogro, o ladrão das castanhas */
   const BOSS_HP = 12;
   let boss = null, bar = null, barFill = null;
   const clamp2 = (e) => { e.x = clamp(e.x, e.left - e.w / 2, e.right - e.w / 2); };
@@ -331,7 +331,7 @@
     bar.id = 'boss-bar';
     bar.setAttribute('aria-hidden', 'true');
     bar.style.cssText = 'position:fixed;left:50%;top:104px;transform:translateX(-50%);width:min(520px,72vw);z-index:6;pointer-events:none;display:none;text-align:center;font-family:"Lilita One",system-ui,sans-serif;color:#ffe9b0;text-shadow:0 2px 0 #3b1608,0 0 10px #000a;transition:opacity .4s';
-    bar.innerHTML = '<div style="font-size:clamp(14px,2.2vw,20px);letter-spacing:.04em;margin-bottom:4px">Barão Urso, o Ladrão das Castanhas</div>' +
+    bar.innerHTML = '<div style="font-size:clamp(14px,2.2vw,20px);letter-spacing:.04em;margin-bottom:4px">Barão Ogro, o Ladrão das Castanhas</div>' +
       '<div style="height:16px;border:3px solid #3b1608;border-radius:10px;background:#2a1208cc;overflow:hidden;position:relative;box-shadow:0 3px 0 #0006"><div class="f" style="height:100%;width:100%;background:linear-gradient(#ffd25a,#e0861e);border-radius:6px;transition:width .25s"></div>' +
       '<div class="p" style="position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/12 - 2px),#3b1608 calc(100%/12 - 2px) calc(100%/12))"></div></div>';
     document.body.appendChild(bar);
@@ -361,7 +361,7 @@
   function setH(e, h) { const fy = e.y + e.h; e.h = h; e.y = fy - h; }
   function faceP(e) { e.dir = sgn(pcx() - (e.x + e.w / 2)); }
   function nextAttack(e) {
-    const ph = e.phase, pool = ph === 1 ? ['charge', 'throw', 'charge'] : ph === 2 ? ['charge', 'throw', 'slam'] : ['charge', 'slam', 'throw', 'slam'];
+    const ph = e.phase, pool = ph === 1 ? ['smash', 'charge', 'throw', 'smash'] : ph === 2 ? ['smash', 'charge', 'throw', 'slam'] : ['smash', 'charge', 'slam', 'throw', 'smash'];
     let a; let guard = 0;
     do { a = pool[Math.floor(Math.random() * pool.length)]; } while (a === e.last && guard++ < 6);
     e.last = a; return a;
@@ -379,7 +379,7 @@
     update(e, dt) {
       const cx = e.x + e.w / 2, dx = pcx() - cx, sp = [0, 1, 1.3, 1.6][e.phase];
       e.t += dt; e.stepT += dt;
-      e.harmless = e.st === 'sleep' || e.st === 'taunt' || e.st === 'roar' || e.st === 'hurt' || e.st === 'rest' || e.sub === 'wind' || e.sub === 'bonk' || e.sub === 'shoot' || (e.sub === 'land' && e.t > 0.12);
+      e.harmless = e.st === 'sleep' || e.st === 'taunt' || e.st === 'roar' || e.st === 'hurt' || e.st === 'rest' || e.sub === 'wind' || e.sub === 'bonk' || e.sub === 'shoot' || e.sub === 'recover' || (e.sub === 'land' && e.t > 0.12);
       switch (e.st) {
         case 'sleep':
           faceP(e);
@@ -415,6 +415,24 @@
             }
           } else if (e.sub === 'bonk') {
             if (e.t >= e.stunSelf) { toRest(e, 0.5); }
+          }
+          break;
+        }
+        case 'smash': {                                     // porretada: ergue o porrete ("!"), desce no chão e solta uma onda para a frente
+          if (e.sub === 'wind') {
+            faceP(e);
+            if (e.t >= [0, 0.8, 0.68, 0.56][e.phase]) {
+              e.sub = 'hit'; e.t = 0;
+              const fy = e.y + e.h, hx = cx + e.dir * 64;
+              G.shake = Math.max(G.shake, 12); G.hitstop = Math.max(G.hitstop || 0, 0.05); A.sfx('land', 0.6, 0.5); A.sfx('punch', 0.4, 0.55); A.dust(hx, fy, 12);
+              A.burst('spark', hx, fy - 6, 12, 280, { col: [1, 0.85, 0.5], life: 0.4 });
+              shoot('wave', hx, fy, e.dir * (340 + 40 * e.phase), 0, { life: 1.5 });
+              if (e.phase === 3) shoot('wave', cx - e.dir * 30, fy, -e.dir * 300, 0, { life: 1.2 });
+            }
+          } else if (e.sub === 'hit') {
+            if (e.t >= 0.14) { e.sub = 'recover'; e.t = 0; }
+          } else if (e.sub === 'recover') {
+            if (e.t >= 0.45) toRest(e);
           }
           break;
         }
@@ -497,6 +515,11 @@
         case 'taunt': name = 'boss_jump_1'; break;
         case 'roar': name = 'boss_wind_' + fr(2, 8); ox = Math.sin(t * 60) * 2; break;
         case 'hurt': name = 'boss_hurt_1'; break;
+        case 'smash':
+          if (e.sub === 'wind') { name = e.t < 0.22 ? 'boss_smash_2' : e.t < 0.45 ? 'boss_smash_3' : 'boss_smash_4'; ox = e.t > 0.45 ? Math.sin(t * 70) * 2 : 0; }
+          else if (e.sub === 'hit') name = 'boss_smash_5';
+          else name = e.t < 0.2 ? 'boss_smash_6' : 'boss_smash_7';
+          break;
         case 'rest': { name = 'boss_tired_1'; const b = Math.sin(t * 6); sy = 1 + b * 0.04; sx = 1 - b * 0.02; break; }   // ofegando
         case 'walk': name = 'boss_walk_' + fr(4, 6 + e.phase * 1.5); break;
         case 'charge':
@@ -514,11 +537,11 @@
           break;
         default: name = 'boss_idle_' + fr(4, 4);
       }
-      if (/^boss_idle/.test(name)) { const b = Math.sin(t * 2.4); sy = 1 + b * 0.025; sx = 1 - b * 0.012; }   // de pé respirando (o pacote não tem quadros de parado)
       if (e.inv > 0.4 && e.stun <= 0) col = [1.3, 1.3, 1.3, 1];
+      if (A.rects.boss_smash_1) ox += e.dir * 9.5 * S;   // o quadro do ogro tem o porrete à esquerda: centraliza o corpo, não a imagem
       draw(name, cx + ox, e.y + e.h + 2, { face: e.dir, sx, sy, col, emit: e.st === 'roar' ? 0.35 : 0 });
       if (e.stun > 0.1 || (e.st === 'charge' && e.sub === 'bonk')) stars(cx, e.y - 4, t, 4, 34);
-      if ((e.st === 'charge' || e.st === 'slam') && e.sub === 'wind') excl(cx, e.y - 36, t);
+      if ((e.st === 'charge' || e.st === 'slam' || e.st === 'smash') && e.sub === 'wind') excl(cx, e.y - 36, t);
       if (e.shield) A.R.sprite(A.atlas.set, A.rects.glow, cx + e.dir * 44 - 32 * 0.9, e.y + e.h * 0.5 - 32 * 0.9, 0.9 * 1, 0.9, { col: [0.8, 0.9, 1, 0.35], lit: 0, noSnap: true });
     },
     onKill(e, how) {
@@ -599,7 +622,7 @@
     try { diversify(lv); } catch (err) { console.error('[enemies] diversify', err); }
     if (lv.index === 4 && !RC.missions) {                                // sem módulo de missões: o chefe fica na arena antes do caminhão
       spawnBoss(lv.goal.x - 760);
-      G.finishBlock = () => (boss && !boss.dead ? 'Derrote o Barão Urso para pegar as castanhas de volta!' : null);
+      G.finishBlock = () => (boss && !boss.dead ? 'Derrote o Barão Ogro para pegar as castanhas de volta!' : null);
     }
   });
   EV.on('update', (dt) => {

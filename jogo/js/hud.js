@@ -123,7 +123,7 @@
     if (key === 'rei') { idle = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => 'idle_' + i); talk = idle; crownAt = A && A.idle; }
     else if (key === 'irma1' || key === 'irma2') { idle = [1, 2, 3, 4].map((i) => `npc_irma${W}_${i}`); talk = [`npc_irma${W}_t1`, `npc_irma${W}_t2`]; }
     else if (key === 'texugo' || key === 'corvo') { idle = [1, 2, 3, 4].map((i) => `npc_${key}_${i}`); talk = [`npc_${key}_t1`, `npc_${key}_t2`]; }
-    else if (key === 'boss' || key === 'barao' || key === 'capanga') { idle = ['boss_idle_1', 'boss_idle_2', 'boss_idle_3'].filter((n) => R[n]); talk = idle; }
+    else if (key === 'boss' || key === 'barao' || key === 'capanga') { const b = key === 'capanga' ? 'bear' : 'boss'; idle = [`${b}_idle_1`, `${b}_idle_2`, `${b}_idle_3`].filter((n) => R[n]); talk = idle; }
     else return null;
     idle = idle.filter((n) => R[n]); talk = talk.filter((n) => R[n]);
     if (!idle.length) return null; if (!talk.length) talk = idle;

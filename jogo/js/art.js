@@ -160,7 +160,18 @@
       // o pacote só tem a caminhada; o quadro 2 é o urso de pé. Só anda (walk/dash) quem se move —
       // parado, carregando golpe, pulando ou zonzo ele fica de pé, em vez de "correr parado".
       const BEAR_FRAME = { walk: [0, 1, 2, 3], dash: [0, 2] };
-      if (bear) for (const k of Object.keys(BOSS_POSES)) BOSS_POSES[k].forEach((p, i) => put(`boss_${k}_${i + 1}`, bear[BEAR_FRAME[k] ? BEAR_FRAME[k][i % BEAR_FRAME[k].length] : 1]));
+      // ursos capangas (urso do saco, gangue da fuga, roadie): bear_<pose>_<n>
+      if (bear) for (const k of Object.keys(BOSS_POSES)) BOSS_POSES[k].forEach((p, i) => put(`bear_${k}_${i + 1}`, bear[BEAR_FRAME[k] ? BEAR_FRAME[k][i % BEAR_FRAME[k].length] : 1]));
+      // chefe: o Ogro de porrete (Gothicvania, js/sprites-ogre.js). Já olha para a esquerda. Um recorte só para todos os quadros.
+      const OG = ['idle1', 'idle2', 'idle3', 'idle4', 'walk1', 'walk2', 'walk3', 'walk4', 'walk5', 'walk6',
+        'attack1', 'attack2', 'attack3', 'attack4', 'attack5', 'attack6', 'attack7', 'idle-unarmed1', 'idle-unarmed2', 'idle-unarmed3', 'idle-unarmed4'];
+      const ogre = kit(OG.map((n) => 'ogre-' + n), 1);
+      // pose do chefe -> quadro do ogro: wind = porrete erguido, slam = porrete no chão, tired = curvado se apoiando no porrete
+      const OGRE_FRAME = { idle: [0, 1, 2, 3], walk: [4, 6, 7, 9], wind: [12, 13], dash: [5, 8], jump: [13, 13], slam: [15], throw: [12, 14], hurt: [17, 18], tired: [16] };
+      if (ogre) {
+        for (const k of Object.keys(OGRE_FRAME)) OGRE_FRAME[k].forEach((f, i) => put(`boss_${k}_${i + 1}`, ogre[f]));
+        for (let i = 0; i < 7; i++) put(`boss_smash_${i + 1}`, ogre[10 + i]);            // porretada: os 7 quadros do ataque
+      } else if (bear) for (const k of Object.keys(BOSS_POSES)) BOSS_POSES[k].forEach((p, i) => put(`boss_${k}_${i + 1}`, bear[BEAR_FRAME[k] ? BEAR_FRAME[k][i % BEAR_FRAME[k].length] : 1]));
       const vul = kit(['vulture-idle1', 'vulture-idle2', 'vulture-idle3', 'vulture-idle4'], 1);
       if (vul) { vul.forEach((c, i) => put(`npc_corvo_${i + 1}`, c)); put('npc_corvo_t1', vul[1]); put('npc_corvo_t2', vul[3]); }
       const opo = kit(['opossum-1', 'opossum-2', 'opossum-3', 'opossum-4', 'opossum-5', 'opossum-6'], 1, false, true);
