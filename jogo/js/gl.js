@@ -373,7 +373,9 @@ void main(){
     let scene = null, bloom = [];
     function freeRT(r) { if (r) { gl.deleteTexture(r.tex); gl.deleteFramebuffer(r.fb); } }
 
-    let VW = 1920, VH = 1080;
+    let VW = 1920, VH = 1080, lite = false;
+    /* modo leve (celular): brilho com 3 níveis em vez de 5 e sem aberração/granulado na composição */
+    function setLite(v) { lite = !!v; resize(VH); }
     function resize(h) {
       VH = h; VW = Math.round(h * 16 / 9);
       canvas.width = VW; canvas.height = VH;
@@ -381,7 +383,7 @@ void main(){
       scene = makeRT(VW, VH);
       bloom = [];
       let w = VW >> 1, hh = VH >> 1;
-      for (let i = 0; i < 5; i++) { bloom.push(makeRT(Math.max(2, w), Math.max(2, hh))); w >>= 1; hh >>= 1; }
+      for (let i = 0; i < (lite ? 3 : 5); i++) { bloom.push(makeRT(Math.max(2, w), Math.max(2, hh))); w >>= 1; hh >>= 1; }
     }
 
     /* ----- batch de sprites ----- */
@@ -614,10 +616,10 @@ void main(){
       gl.uniform1f(pr.u.uBloomK, m.bloom); gl.uniform1f(pr.u.uRayK, m.rays * (fx.rayMul === undefined ? 1 : fx.rayMul));
       gl.uniform1f(pr.u.uExposure, m.exposure); gl.uniform1f(pr.u.uContrast, m.contrast); gl.uniform1f(pr.u.uSat, m.sat * (fx.satMul || 1));
       gl.uniform3fv(pr.u.uShadow, m.gradeShadow); gl.uniform3fv(pr.u.uHigh, m.gradeHigh);
-      gl.uniform1f(pr.u.uTime, time); gl.uniform1f(pr.u.uAberr, 0.006 + (fx.aberr || 0));
+      gl.uniform1f(pr.u.uTime, time); gl.uniform1f(pr.u.uAberr, lite ? (fx.aberr || 0) : 0.006 + (fx.aberr || 0));
       gl.uniform1f(pr.u.uFlash, fx.flash || 0); gl.uniform3fv(pr.u.uFlashCol, fx.flashCol || [1, 1, 1]);
       gl.uniform1f(pr.u.uFade, fx.fade === undefined ? 1 : fx.fade);
-      gl.uniform1f(pr.u.uVig, m.vignette); gl.uniform1f(pr.u.uGrain, m.grain); gl.uniform1f(pr.u.uDepthBlur, m.depthBlur);
+      gl.uniform1f(pr.u.uVig, m.vignette); gl.uniform1f(pr.u.uGrain, lite ? 0 : m.grain); gl.uniform1f(pr.u.uDepthBlur, m.depthBlur);
       full();
       applyBlend();
     }
@@ -626,7 +628,7 @@ void main(){
     applyBlend();
 
     return {
-      gl, hdr, canvas, WW, WH, resize, makeTex, texSet, freeSet,
+      gl, hdr, canvas, WW, WH, resize, setLite, get lite() { return lite; }, makeTex, texSet, freeSet,
       env, lights, setBlend, setRim, quad, sprite, flush, begin, drawSky, drawLayer, drawMotes, drawMist, post,
       get height() { return VH; }
     };

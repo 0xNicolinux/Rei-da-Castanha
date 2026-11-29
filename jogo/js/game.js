@@ -805,6 +805,7 @@
 
   /* ---------------------------------------------------------------- loop */
   let last = performance.now(), accFps = 0, nFps = 0;
+  let idleTick = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     // o 1º timestamp do rAF pode ser anterior ao performance.now() de `last`: dt negativo inverteria a física por um quadro
@@ -814,6 +815,7 @@
     if (accFps > 2.5) {
       const avg = accFps / nFps; accFps = 0; nFps = 0;
       if (avg > 1 / 38 && qualityIdx < QUALITY.length - 1 && G.state === 'playing') { qualityIdx++; R.resize(QUALITY[qualityIdx]); }
+      else if (avg > 1 / 45 && !R.lite && G.state === 'playing') R.setLite(true);      // ainda pesado: liga o modo leve
     }
     G.time += dt;
     RC.input.pollPad(dt);
@@ -840,7 +842,9 @@
       else if (p.off) { p.offT -= dt; if (p.offT <= 0) { p.off = false; p.cT = 0; } }
     }
     if (G.toastT > 0) { G.toastT -= dt; if (G.toastT <= 0) ui.toast.classList.remove('show'); }
-    if (G.lv) RC.view.render(G.time);
+    // fora do jogo (título, pausa, fim de fase, game over) desenha a 30 quadros: a tela quase não muda e o celular esfria
+    idleTick = G.state === 'playing' || G.state === 'loading' ? 0 : idleTick + 1;
+    if (G.lv && !(idleTick & 1)) RC.view.render(G.time);
     if (RC.view.DEBUG) RC.view.drawDebug();
     EV.emit('drawHud', G.time);
   }
@@ -850,8 +854,17 @@
     try {
       await Promise.all(['700 16px "Lilita One"', '600 12px "Pixelify Sans"', '700 8px "Pixelify Sans"', '400 12px "Nunito"'].map((f) => document.fonts.load(f)));
       R = RC.createRenderer($('game'));
-      qualityIdx = parseInt(q.get('q') || '0', 10) || 0;
-      if (qualityIdx) R.resize(QUALITY[Math.min(qualityIdx, QUALITY.length - 1)]);
+      // resolução interna do tamanho da tela de verdade: desenhar 1080p para uma tela de 828 px (iPhone 11) só esquenta
+      // o aparelho. Celular/tablet (toque) começa em 540p e no modo leve; ?q=N força um nível.
+      const coarse = matchMedia('(pointer:coarse)').matches;
+      if (q.get('q')) qualityIdx = Math.min(QUALITY.length - 1, parseInt(q.get('q'), 10) || 0);
+      else if (coarse) qualityIdx = QUALITY.length - 1;
+      else {
+        const px = Math.min(innerHeight, innerWidth * 9 / 16) * Math.min(2, devicePixelRatio || 1);
+        qualityIdx = 0; while (qualityIdx < QUALITY.length - 1 && QUALITY[qualityIdx + 1] >= px * 0.95) qualityIdx++;
+      }
+      if (coarse || q.get('lite')) R.setLite(true);
+      if (qualityIdx) R.resize(QUALITY[qualityIdx]);
       atlas = await RC.buildAtlas(R);
       rects = atlas.rects; RC.atlasInfo = atlas;
       bg = RC.paintBackgrounds(R, 4242);
