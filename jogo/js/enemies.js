@@ -366,7 +366,9 @@
     do { a = pool[Math.floor(Math.random() * pool.length)]; } while (a === e.last && guard++ < 6);
     e.last = a; return a;
   }
-  function toWalk(e) { e.st = 'walk'; e.sub = undefined; e.walkT = [0, 1.5, 1.0, 0.6][e.phase] * (0.8 + Math.random() * 0.5); e.shield = false; }
+  function toWalk(e) { e.st = 'walk'; e.sub = undefined; e.walkT = [0, 1.6, 1.25, 0.95][e.phase] * (0.8 + Math.random() * 0.4); e.shield = false; }
+  /* depois de todo golpe o chefe para e respira: é a janela do jogador bater sem levar troco */
+  function toRest(e, k) { e.st = 'rest'; e.sub = undefined; e.t = 0; e.restT = [0, 1.7, 1.35, 1.05][e.phase] * (k || 1); e.shield = false; }
 
   ENEMY.ladrao = {
     w: 84, h: 118, hp: BOSS_HP,
@@ -377,6 +379,7 @@
     update(e, dt) {
       const cx = e.x + e.w / 2, dx = pcx() - cx, sp = [0, 1, 1.3, 1.6][e.phase];
       e.t += dt; e.stepT += dt;
+      e.harmless = e.st === 'sleep' || e.st === 'taunt' || e.st === 'roar' || e.st === 'hurt' || e.st === 'rest' || e.sub === 'wind' || e.sub === 'bonk' || e.sub === 'shoot' || (e.sub === 'land' && e.t > 0.12);
       switch (e.st) {
         case 'sleep':
           faceP(e);
@@ -384,7 +387,8 @@
           break;
         case 'taunt': faceP(e); if (e.t > 1.2) toWalk(e); break;
         case 'roar': e.shake = 1; if (e.t > 1.1) { toWalk(e); } break;
-        case 'hurt': if (e.t > 0.3) toWalk(e); break;
+        case 'hurt': if (e.t > 0.45) toRest(e, 0.6); break;
+        case 'rest': faceP(e); if (e.t > e.restT) toWalk(e); break;
         case 'walk': {
           faceP(e);
           if (Math.abs(dx) > 70) e.x += e.dir * e.speed * sp * dt;
@@ -396,9 +400,9 @@
         case 'charge': {                                    // 1) carrega (vermelho, "!"), 2) investe de saco na frente, 3) bate na parede e fica zonzo
           if (e.sub === 'wind') {
             faceP(e); e.cdir = e.dir;
-            if (e.t >= [0, 0.9, 0.72, 0.55][e.phase]) { e.sub = 'run'; e.t = 0; e.shield = e.hp > 2; setH(e, 88); A.sfx('swing', 0.3, 0.6); G.shake = Math.max(G.shake, 3); }
+            if (e.t >= [0, 1.0, 0.85, 0.7][e.phase]) { e.sub = 'run'; e.t = 0; e.shield = e.hp > 2; setH(e, 88); A.sfx('swing', 0.3, 0.6); G.shake = Math.max(G.shake, 3); }
           } else if (e.sub === 'run') {
-            e.dir = e.cdir; e.x += e.cdir * 560 * (0.9 + 0.2 * e.phase) * dt;
+            e.dir = e.cdir; e.x += e.cdir * 470 * (0.9 + 0.15 * e.phase) * dt;
             if (Math.random() < dt * 30) A.dust(e.x + e.w / 2 - e.cdir * 30, e.y + e.h, 1);
             const nx = e.x + e.w / 2;
             if (nx < e.left + 6 || nx > e.right - 6 || e.t > 1.6) {
@@ -410,7 +414,7 @@
               } else e.stunSelf = 0.7;
             }
           } else if (e.sub === 'bonk') {
-            if (e.t >= e.stunSelf) { e.sub = undefined; toWalk(e); }
+            if (e.t >= e.stunSelf) { toRest(e, 0.5); }
           }
           break;
         }
@@ -418,7 +422,7 @@
           const n = [0, 1, 2, 3][e.phase];
           if (e.sub === 'wind') {
             faceP(e);
-            if (e.t >= 0.6) { e.sub = 'shoot'; e.t = 0; e.shots = 0; }
+            if (e.t >= 0.75) { e.sub = 'shoot'; e.t = 0; e.shots = 0; }
           } else if (e.sub === 'shoot') {
             faceP(e);
             if (e.t >= 0.2 + e.shots * 0.42 && e.shots < n) {
@@ -428,14 +432,14 @@
               shoot('nut', ox, oy, clamp((tx - ox) / T, -520, 520), (ty - oy) / T - 0.5 * 1100 * T);
               A.sfx('swing', 0.28, 0.9); e.shots++; e.flash = 0.2;
             }
-            if (e.t >= 0.5 + n * 0.42) { e.sub = undefined; toWalk(e); }
+            if (e.t >= 0.5 + n * 0.42) toRest(e);
           }
           break;
         }
         case 'slam': {
           if (e.sub === 'wind') {
             faceP(e);
-            if (e.t >= [0, 0.7, 0.55, 0.42][e.phase]) {
+            if (e.t >= [0, 0.85, 0.7, 0.6][e.phase]) {
               e.sub = 'air'; e.t = 0; e.air = true; e.vy = -820; e.jvx = clamp(dx / 1.1, -380, 380); A.sfx('jump', 0.4, 0.45); A.dust(cx, e.y + e.h, 8);
             }
           } else if (e.sub === 'air') {
@@ -450,7 +454,7 @@
               if (e.phase === 3) popNuts(e, 3, 0);
             }
           } else if (e.sub === 'land') {
-            if (e.t >= 0.55) { e.sub = undefined; toWalk(e); }
+            if (e.t >= 0.55) toRest(e);
           }
           break;
         }
@@ -493,6 +497,7 @@
         case 'taunt': name = 'boss_jump_1'; break;
         case 'roar': name = 'boss_wind_' + fr(2, 8); ox = Math.sin(t * 60) * 2; break;
         case 'hurt': name = 'boss_hurt_1'; break;
+        case 'rest': { name = 'boss_tired_1'; const b = Math.sin(t * 6); sy = 1 + b * 0.04; sx = 1 - b * 0.02; break; }   // ofegando
         case 'walk': name = 'boss_walk_' + fr(4, 6 + e.phase * 1.5); break;
         case 'charge':
           if (e.sub === 'wind') { name = e.t < 0.35 ? 'boss_wind_1' : 'boss_wind_2'; ox = Math.sin(t * 70) * 2.2; }

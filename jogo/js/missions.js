@@ -221,6 +221,21 @@
     while (k < 60 && !(solid(x - 32) && solid(x) && solid(x + 32))) { k++; x += (k % 2 ? 1 : -1) * k * 32; }
     return x;
   };
+  /* altura do caminho para quem anda no chão (urso do saco, gangue da fuga): chão firme ou ponte abaixada.
+     Sobre água ou buraco não existe chão: devolve um arco de pulo entre a última e a próxima beirada firme,
+     para eles saltarem o vão em vez de andar por cima da água. */
+  const solidY = (x) => (RC.mech ? RC.mech.solidAt(x) : (gTop(x) < 1e8 ? gTop(x) : null));
+  function pathY(x) {
+    const y = solidY(x); if (y !== null) return y;
+    let l = null, r = null;
+    for (let d = 16; d < 900 && (!l || !r); d += 16) {
+      if (!l) { const v = solidY(x - d); if (v !== null) l = [x - d, v]; }
+      if (!r) { const v = solidY(x + d); if (v !== null) r = [x + d, v]; }
+    }
+    if (!l || !r) return (l || r || [0, M.lv.goal.y])[1];
+    const k = (x - l[0]) / (r[0] - l[0]), span = r[0] - l[0];
+    return l[1] + (r[1] - l[1]) * k - Math.sin(k * Math.PI) * Math.min(150, 50 + span * 0.35);
+  }
   const ITEM_NAMES = ['item_corda', 'item_palheta', 'item_amp', 'item_chave', 'item_panfleto', 'item_saco'];
   const need = (n) => { const r = api().rects; if (!r[n]) { console.error('[missions] sprite ausente no atlas: ' + n); return null; } return r[n]; };
 
@@ -343,8 +358,11 @@
       if (r.state === 'flee' || r.state === 'gone') {
         const tx = r.state === 'gone' ? lv.goal.x + 400 : M.pts[r.catches];
         r.x += Math.min(340 * dt, Math.abs(tx - r.x)) * Math.sign(tx - r.x || 1);
-        const gt = RC.mech ? RC.mech.solidAt(r.x) : gTop(r.x); if (gt !== null && gt < 1e8) r.y = gt; else { const w = RC.mech && RC.mech.waterAt(r.x, 1e4); if (w !== null && w !== undefined) r.y = w + 18; }
-        r.leak -= dt; if (r.leak <= 0 && r.state === 'flee') { r.leak = 0.5; G.nuts.push({ x: r.x - 18, y: r.y - 34, golden: false, taken: false, ph: 0, mag: false, vy: -140, drop: true }); }
+        const firm = solidY(r.x) !== null && solidY(r.x - 40) !== null && solidY(r.x + 40) !== null;
+        const ty = pathY(r.x); r.air = solidY(r.x) === null;
+        r.y = r.air ? ty : r.y + (ty - r.y) * Math.min(1, dt * 16);          // degrau: sobe/desce suave; vão: arco de pulo
+        // só derruba castanha em chão firme (nada some na água)
+        r.leak -= dt; if (r.leak <= 0 && r.state === 'flee' && firm) { r.leak = 0.5; G.nuts.push({ x: r.x - 18, y: r.y - 34, golden: false, taken: false, ph: 0, mag: false, vy: -140, drop: true }); }
         if (Math.abs(tx - r.x) < 4) { if (r.state === 'gone') r.state = 'away'; else r.state = 'wait'; }
       } else if (r.state === 'wait') {
         const dx = P.x + P.w / 2 - r.x, dy = P.y + P.h - r.y;
@@ -549,7 +567,7 @@
     if (M.s === 0) {
       const r = M.runner;
       if (r.state !== 'away' && vis(r.x)) {
-        const fleeing = r.state === 'flee' || r.state === 'gone', hop = fleeing ? Math.abs(Math.sin(t * 14)) * 7 : Math.sin(t * 5) * 1;
+        const fleeing = r.state === 'flee' || r.state === 'gone', hop = r.air ? 0 : fleeing ? Math.abs(Math.sin(t * 14)) * 7 : Math.sin(t * 5) * 1;
         boss(r.x, r.y - hop, t, 1, 0.5, fleeing ? 'walk' : 'idle', [0.78, 0.72, 0.85]);
         // o saco vai abraçado na frente da barriga, nas patas (o urso olha para a direita), balançando com o passo
         const sr = g.rects.item_saco_1, sw = fleeing ? Math.sin(t * 14) * 2 : Math.sin(t * 2.4) * 1;
@@ -562,7 +580,7 @@
       for (const f of M.trail) drawSister(f, t);
       if (M.chase) {
         const c = M.chase;
-        for (let k = 0; k < 4; k++) { const x = c.x - 30 - k * 38 + Math.sin(t * 9 + k) * 6; if (vis(x)) boss(x, gTop(Math.max(x, 0)) < 1e8 ? gTop(x) : M.lv.goal.y, t + k * 0.3, 1, 0.42 + (k % 2) * 0.06, 'walk', [0.55, 0.5, 0.65]); }
+        for (let k = 0; k < 4; k++) { const x = c.x - 30 - k * 38 + Math.sin(t * 9 + k) * 6; if (vis(x)) boss(x, pathY(Math.max(x, 0)), t + k * 0.3, 1, 0.42 + (k % 2) * 0.06, 'walk', [0.55, 0.5, 0.65]); }
       }
     }
     if (M.s === 3) {

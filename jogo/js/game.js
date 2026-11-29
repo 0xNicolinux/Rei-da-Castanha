@@ -614,6 +614,7 @@
       }
       if (player.x < e.x + e.w && player.x + player.w > e.x && player.y < e.y + e.h && player.y + player.h > e.y) {
         if (player.dash > 0) continue;
+        if (e.harmless && !(player.vy > 60 && player.y + player.h < e.y + e.h * 0.62 + 8)) continue;   // chefe parado/carregando: encostar não dói
         const stomp = player.vy > 60 && player.y + player.h < e.y + e.h * 0.62 + 8;
         if (stomp) {
           e.hp -= player.pound ? 2 : 1;
