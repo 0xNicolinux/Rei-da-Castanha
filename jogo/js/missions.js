@@ -401,18 +401,19 @@
           }
         }
       }
-      M.hist = M.hist || [];
-      M.hist.push([P.x + P.w / 2, P.y + P.h]); if (M.hist.length > 90) M.hist.shift();
-      // as irmãs seguem o rastro do Rei (cada uma um pouco mais atrás) e correm com os quadros de corrida delas;
-      // no ar usam um quadro de salto, paradas voltam ao respirar de sempre
+      // as irmãs não seguem o Rei: depois de soltas, correm direto para o caminhão (como o urso da fase 1),
+      // saltando os vãos e a água pelo mesmo arco (pathY) e esperam lá, de frente para o Rei
       M.trail.forEach((f, i) => {
-        const h = M.hist[Math.max(0, M.hist.length - 1 - (i + 1) * 22)] || M.hist[0];
-        const ox = f.x;
-        f.x += (h[0] - f.x) * Math.min(1, dt * 8); f.y += (h[1] - f.y) * Math.min(1, dt * 8);
+        f.wait = (f.wait === undefined ? 0.6 + i * 0.25 : f.wait) - dt;           // um respiro depois da gaiola: cada uma reage a seu tempo
+        const tx = lv.goal.x - 56 - i * 54, ox = f.x;
+        if (f.wait <= 0 && Math.abs(tx - f.x) > 3) {
+          f.x += Math.min((250 - i * 14) * dt, Math.abs(tx - f.x)) * Math.sign(tx - f.x);
+          f.dir = tx > f.x ? 1 : -1;
+        } else if (f.wait <= 0) f.dir = -1;
+        const ty = pathY(f.x); f.air = solidY(f.x) === null;
+        f.y = f.air ? ty : f.y + (ty - f.y) * Math.min(1, dt * 16);                // degrau: sobe/desce suave; vão: arco de pulo
         const sp = Math.abs(f.x - ox) / Math.max(dt, 1e-4);
         f.speed = (f.speed || 0) + (sp - (f.speed || 0)) * Math.min(1, dt * 10);
-        f.dir = h[0] > f.x + 1 ? 1 : h[0] < f.x - 1 ? -1 : (f.dir || 1);
-        f.air = g.surfaceBelow(f.x, f.y - 24) - f.y > 10;
         f.runT = (f.runT || 0) + dt * Math.min(16, 4 + f.speed / 22);
       });
       if (M.chase && !M.done) {
