@@ -13,10 +13,13 @@
   --display:"Holtwood One SC",Georgia,serif; --pixel:"Pixelify Sans",ui-monospace,monospace; --text:"Nunito",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;background:#07060f;overflow:hidden}
+/* --vh vem de hud.js (altura VISÍVEL da janela / 100). No iOS Safari 100vh inclui as barras do navegador e o palco
+   16:9 ficava mais alto que a tela, cortando os botões. Sem JS cai para dvh/vh. */
+html,body{height:100%;height:100dvh;height:calc(var(--vh,1dvh)*100);margin:0;background:#07060f;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{position:fixed;inset:0;width:100%}
 body{display:grid;place-items:center;font-family:var(--text);color:var(--tabatinga);-webkit-font-smoothing:antialiased}
 
-#stage{position:relative;width:min(100vw,177.7778vh);aspect-ratio:16/9;background:#000;container-type:inline-size;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;
+#stage{position:relative;width:min(100vw,177.7778vh);width:min(100vw,calc(var(--vh,1dvh)*177.7778));aspect-ratio:16/9;background:#000;container-type:inline-size;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;
   --fs-s:max(1.15cqw,10px); --fs-m:max(1.45cqw,12px); --fs-l:max(1.9cqw,14px);
   --halo:0 max(1px,.15cqw) 0 var(--tinta),max(1px,.15cqw) 0 0 var(--tinta),calc(-1*max(1px,.15cqw)) 0 0 var(--tinta),0 calc(-1*max(1px,.15cqw)) 0 var(--tinta);
   --heart-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 6' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z'/%3E%3C/svg%3E");
@@ -173,11 +176,11 @@ canvas#game,.touch,.touch *{touch-action:none}
 .joy.active .joy-knob{background:var(--castanha-lt)}
 /* arco do polegar direito: Pular no canto, Bater ao lado, Bola em cima do Pular, Pancada em cima do Bater */
 .touch-act{position:absolute;right:var(--ed);bottom:var(--eb);width:calc(var(--b-jump) + var(--b-hit) + var(--gap));height:calc(var(--b-jump) + var(--b-sm) + var(--gap));pointer-events:none}
-.touch-btn{pointer-events:auto;position:absolute;display:grid;place-items:center;padding:0;margin:0;border-radius:50%;border:max(2px,.25cqw) solid rgba(239,233,214,.65);color:var(--tabatinga);background:rgba(36,31,63,.5);
+.touch-btn{pointer-events:auto;position:absolute;display:grid;place-items:center;padding:0;margin:0;border-radius:50%;border:max(2px,.22cqw) solid rgba(239,233,214,.6);color:var(--tabatinga);background:rgba(36,31,63,.32);
   font:0/0 var(--text);-webkit-appearance:none;appearance:none;outline:none;transition:transform .08s,background .08s}
-.touch-btn:after{content:attr(data-label);pointer-events:none;font:800 clamp(9px,1.9cqw,15px)/1 var(--text);text-shadow:0 1px 0 var(--tinta);letter-spacing:-.01em}
-.touch-btn.jump{right:0;bottom:0;width:var(--b-jump);height:var(--b-jump);background:rgba(36,31,63,.58)}
-.touch-btn.hit{right:calc(var(--b-jump) + var(--gap));bottom:calc(var(--b-jump)*.04);width:var(--b-hit);height:var(--b-hit);background:rgba(224,70,58,.58);border-color:#ffd0c8}
+.touch-btn:after{content:attr(data-label);pointer-events:none;font:900 clamp(9px,1.9cqw,15px)/1 var(--text);text-shadow:0 0 3px var(--tinta),0 1px 0 var(--tinta);letter-spacing:-.01em}
+.touch-btn.jump{right:0;bottom:0;width:var(--b-jump);height:var(--b-jump)}
+.touch-btn.hit{right:calc(var(--b-jump) + var(--gap));bottom:calc(var(--b-jump)*.04);width:var(--b-hit);height:var(--b-hit);background:rgba(224,70,58,.42);border-color:#ffd0c8}
 .touch-btn.dash{right:calc(var(--b-jump)*.1);bottom:calc(var(--b-jump) + var(--gap));width:var(--b-sm);height:var(--b-sm)}
 .touch-btn.slam{right:calc(var(--b-jump) + var(--gap) + var(--b-hit)*.14);bottom:calc(var(--b-hit) + var(--gap)*1.3);width:var(--b-sm);height:var(--b-sm)}
 .touch-btn.slam:after{font-size:clamp(7px,1.45cqw,11px)}
@@ -316,6 +319,20 @@ body.boss-on #toast{top:max(19.5cqw,172px)}
   .dlg-hint{display:none}
   .panel{width:58cqw;padding:2.4cqw 3cqw 2.6cqw}.panel.wide{width:66cqw}#pause .panel{width:80cqw}
   .stats{flex-wrap:nowrap}.stats div{padding:0 1.6cqw}
+}
+/* telas bem pequenas (celular deitado, ou jogo embutido numa página estreita): HUD e objetivo mais compactos */
+@container (max-width:700px){
+  .objective{width:36cqw;padding:.6cqw 1.1cqw .8cqw}
+  .objective strong,.objective p{font-size:max(1.5cqw,9.5px)}
+  .obj-extra{display:none}
+  .hud-hearts .heart{width:max(2.6cqw,14px);height:max(2.2cqw,12px)}
+  .hud-nuts b{font-size:max(3.4cqw,18px)}
+  #toast{top:max(15cqw,60px);font-size:max(1.7cqw,11px)}
+  .combo{top:14cqw}
+  .dlg{padding:2cqw 3cqw 0}.dlg-box{width:86cqw;min-height:0;gap:1.4cqw;padding:1.2cqw 2.6cqw 1.3cqw 1.2cqw}
+  .dlg-portrait{width:9cqw;height:9cqw}
+  .dlg-body p{font-size:max(2cqw,11px);min-height:2.6em}
+  .dlg-body strong{font-size:max(1.8cqw,11px);margin-bottom:.4cqw}
 }
 @media (prefers-reduced-motion:reduce){
   *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;animation-delay:0s!important}

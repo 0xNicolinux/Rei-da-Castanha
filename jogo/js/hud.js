@@ -380,5 +380,24 @@
     window.addEventListener('blur', () => { pid = null; clearKeys(); rest(); });
   })();
 
+  /* altura visível real (visualViewport acompanha a barra do Safari subindo/descendo) e bloqueio de zoom por gesto */
+  (function viewportFit() {
+    const root = document.documentElement, vv = window.visualViewport;
+    const fit = () => root.style.setProperty('--vh', `${(vv ? vv.height : window.innerHeight) * 0.01}px`);
+    fit();
+    window.addEventListener('resize', fit); window.addEventListener('orientationchange', () => setTimeout(fit, 120));
+    if (vv) vv.addEventListener('resize', fit);
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
+    // Safari ignora user-scalable=no: toque duplo nos controles/jogo dava zoom. Só barra o 2º toque rápido nessas áreas,
+    // para não engolir o clique dos botões de menu (esses já usam touch-action:manipulation).
+    let lastEnd = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now(), t = e.target;
+      if (now - lastEnd < 400 && t.closest && t.closest('.touch, canvas#game, .dlg')) e.preventDefault();
+      lastEnd = now;
+    }, { passive: false });
+    document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  })();
+
   RC.hud = { setObjective, complete, dialogue, banner, combo, card };
 })();
