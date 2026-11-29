@@ -755,8 +755,7 @@
     show(ui.card, true);
     G.fade = 0; G.fadeTarget = 1; G.state = 'playing'; syncMusic();
     EV.emit('stageStart', stage);
-    flowLater(() => show(ui.card, false), 2300);
-    if (stage === 0) flowLater(() => { if (G.state === 'playing') toast(matchMedia('(pointer:coarse)').matches ? 'Bater: dá um tabefe nos bichos' : 'J: dá um tabefe nos bichos', 2600); }, 2600);
+    flowLater(() => show(ui.card, false), 1300);   // a abertura da missão (missions.js) entra logo depois
   }
   function togglePause() {
     if (G.state === 'playing') { G.state = 'paused'; show(ui.pause, true); syncMusic(); }

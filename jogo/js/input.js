@@ -119,7 +119,7 @@
     if (G.stage >= 4) { $('win-stats').innerHTML = `<div><b>${G.totalNuts}</b><span>castanhas guardadas</span></div><div><b>${G.totalKills}</b><span>inimigos pisados</span></div>`; show(ui.win, true); G.state = 'won'; syncMusic(); if (AU) AU.sting('win'); }
     else startStage(G.stage + 1);
   });
-  $('over-retry').addEventListener('click', () => { G.hearts = 3; show(ui.over, false); startStage(G.stage); });
+  $('over-retry').addEventListener('click', () => { G.hearts = 3; G.retry = true; show(ui.over, false); startStage(G.stage); });
   $('over-menu').addEventListener('click', () => toTitle());
   $('win-again').addEventListener('click', () => { show(ui.win, false); toTitle(); });
 
