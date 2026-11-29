@@ -11,7 +11,7 @@
   /* ------------------------------------------------------------ estado global */
   const G = {
     state: 'boot', seed: 0, stage: 0, hearts: 3, maxHearts: 5, totalNuts: 0, totalKills: 0,
-    time: 0, camX: 0, camTarget: 0, shake: 0, flash: 0, aberr: 0, fade: 0, fadeTarget: 1, hitstop: 0,
+    time: 0, camX: 0, camTarget: 0, shake: 0, flash: 0, aberr: 0, fade: 0, fadeTarget: 1, hitstop: 0, kickX: 0, kickY: 0, slow: 0, slowK: 1,
     lv: null, mood: null, res: null, nuts: [], enemies: [], decor: [], parts: [], flies: [], cps: [],
     collected: 0, kills: 0, levelTime: 0, nutsForHeart: 0, toastT: 0, mouseX: 0.5, lastCp: null, goalWarn: 0
   };
@@ -186,6 +186,8 @@
     return o;
   }
   function updateEnemy(e, dt) {
+    if (e.hitFlash > 0) e.hitFlash -= dt;
+    if (e.squash > 0) e.squash *= Math.exp(-dt * 14);
     if (e.dead) { e.deadT += dt; return; }
     e.anim += dt;
     // rede de segurança: um NaN em x/y (patrulha mal formada, divisão por zero) deixaria o bicho invisível e sem colisão para sempre
@@ -511,7 +513,7 @@
   function poundImpact() {
     player.pound = 0;
     const cx = player.x + player.w / 2, fy = player.y + player.h;
-    G.shake = Math.max(G.shake, 11); G.hitstop = 0.07; G.aberr = Math.max(G.aberr, 0.03);
+    G.shake = Math.max(G.shake, 11); G.hitstop = 0.07; G.aberr = Math.max(G.aberr, 0.03); G.kickY += 10; rumble(30, 2);
     player.sx = 1.4; player.sy = 0.7;
     sfx('land', 0.5, 0.55); sfx('punch', 0.4, 0.6);
     burst('dust', cx, fy, 16, 260, { life: 0.6 });
@@ -527,9 +529,34 @@
       e.stun = Math.max(e.stun, 0.9); e.kb = Math.sign(ex - cx || 1) * 380;
       if (!e.boss) { e.air = true; e.vy = -320; }
     }
+    if (hits) feel(cx, fy - 20, 0, 1, 3, null);
     if (hits >= 2) toast(`Pancada do Rei! ${hits} de uma vez`, 1100);
     EV.emit('poundHits', hits);
     EV.emit('pound', cx, fy);
+  }
+
+  /* ---------------------------------------------------------------- game feel: todo golpe passa por aqui
+     pow 1 = tabefe, 2 = golpe forte (fim do combo, bola, pisão), 3 = pancada / porrada no chefe.
+     Congela o mundo um instante (hitstop), dá um tranco na câmera NA DIREÇÃO do golpe, pisca e amassa quem
+     apanhou, solta faíscas para o lado do golpe, varia o som e vibra o celular / controle. */
+  const FEEL = { stop: [0, 0.05, 0.08, 0.12], shake: [0, 3, 5.5, 9], kick: [0, 5, 9, 14], buzz: [0, 14, 26, 45] };
+  function feel(x, y, dirX, dirY, pow, e) {
+    pow = clamp(Math.round(pow), 1, 3);
+    G.hitstop = Math.max(G.hitstop, FEEL.stop[pow]);
+    G.shake = Math.max(G.shake, FEEL.shake[pow]);
+    G.kickX += dirX * FEEL.kick[pow]; G.kickY += dirY * FEEL.kick[pow] * 0.6;
+    if (e) { e.hitFlash = 0.07 + 0.02 * pow; e.squash = 0.16 + 0.07 * pow; }
+    sfx('punch', 0.24 + 0.07 * pow, 0.94 + Math.random() * 0.14 - (pow - 1) * 0.1);
+    if (pow >= 2) sfx('land', 0.14 + 0.08 * pow, 0.5 + Math.random() * 0.08);       // grave por baixo do estalo
+    EV.emit('hit', x, y, dirX, pow, e);
+    rumble(FEEL.buzz[pow], pow);
+  }
+  function rumble(ms, pow) {
+    try {
+      if (navigator.vibrate && matchMedia('(pointer:coarse)').matches) navigator.vibrate(ms);
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (const gp of pads) if (gp && gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: ms * 2, strongMagnitude: Math.min(1, 0.22 * pow), weakMagnitude: Math.min(1, 0.3 + 0.15 * pow) });
+    } catch (err) { /* vibração é opcional */ }
   }
 
   function killEnemy(e) {
@@ -548,17 +575,17 @@
     const fin = player.combo === 3;
     e.hp -= fin ? 2 : 1;
     const hx = f > 0 ? e.x + 6 : e.x + e.w - 6, hy = e.y + e.h * 0.45;
-    sfx('punch', fin ? 0.42 : 0.32, 1);
     burst('spark', hx, hy, fin ? 8 : 5, fin ? 300 : 210, { col: fin ? [1, 0.8, 0.4] : [1, 0.65, 0.3], life: 0.3, size: 0.55 });
-    G.hitstop = fin ? 0.09 : 0.055; G.shake = Math.max(G.shake, fin ? 6 : 3.5);
-    if (e.hp <= 0) { killEnemy(e); if (fin) toast('Combo do Rei!', 900); return; }
+    feel(hx, hy, f, 0, (fin ? 2 : 1) + (e.boss ? 1 : 0), e);
+    player.vx -= f * (fin ? 140 : 70);                                              // o tapa empurra o Rei de volta: o golpe tem peso
+    if (e.hp <= 0) { killEnemy(e); if (fin) { toast('Combo do Rei!', 900); G.slow = 0.22; G.slowK = 0.35; } return; }
     e.stun = 0.45; e.kb = f * (fin ? 520 : 330); e.dir = -f;
   }
 
   // bola rolante acerta: mesmo dano do tabefe, empurra e dá um quique curto no Rei
   function rollHit(e) {
     const f = player.facing, ex = e.x + e.w / 2, ey = e.y + e.h * 0.45;
-    e.hp -= 1; sfx('punch', 0.4, 1.2); G.hitstop = 0.06; G.shake = Math.max(G.shake, 5);
+    e.hp -= 1; feel(ex, ey, f, 0, 2 + (e.boss ? 1 : 0), e);
     burst('spark', ex, ey, 10, 280, { col: [1, 0.85, 0.45], life: 0.35, size: 0.7 });
     EV.emit('rollHit', e);
     if (e.hp <= 0) { killEnemy(e); return; }
@@ -569,7 +596,8 @@
     G.hearts--; G.hurts++; renderHearts(); EV.emit('playerHurt');
     player.invuln = 1.7; player.hurtT = 0.38;
     player.vx = (player.x + player.w / 2 < fromX ? -1 : 1) * 250; player.vy = -380; player.grounded = false; player.jumping = false;
-    G.shake = 9; G.flash = 0.35; G.aberr = 0.05; G.hitstop = 0.07;
+    G.shake = 9; G.flash = 0.35; G.aberr = 0.05; G.hitstop = 0.09;
+    G.kickX += (player.x + player.w / 2 < fromX ? -1 : 1) * 10; rumble(70, 3);
     burst('spark', player.x + player.w / 2, player.y + 14, 12, 260, { col: [1, 0.6, 0.3], life: 0.5, size: 1 });
     sfx('hurt', 0.36);
     if (G.hearts <= 0) gameOver();
@@ -625,8 +653,9 @@
             for (let k = 1; k < player.chain && k < 4; k++) G.nuts.push({ x: e.x + e.w / 2 + (k - 2) * 12, y: e.y, golden: player.chain >= 4 && k === 1, taken: false, ph: k, mag: true, vy: -260 - k * 30, drop: true });
           }
           player.vy = -(keys.has('Space') || keys.has('KeyW') || keys.has('ArrowUp') || keys.has('PadJump') ? PH.STOMP_V * 1.15 : PH.STOMP_V); player.jumping = true;
-          player.sx = 0.85; player.sy = 1.2; G.hitstop = 0.05;
+          player.sx = 0.85; player.sy = 1.2;
           const ex = e.x + e.w / 2, ey = e.y + e.h * 0.3;
+          feel(ex, e.y + 4, 0, 1, (player.chain >= 3 ? 2 : 1) + (e.boss ? 1 : 0), e);
           if (e.hp <= 0) killEnemy(e);
           else { e.stun = 0.5; e.dir *= -1; sfx('kill', 0.2, 1.4); burst('spark', ex, ey, 8, 160, { col: [1, 1, 0.8], life: 0.35 }); }
           G.shake = Math.max(G.shake, 3);
@@ -788,7 +817,10 @@
     }
     G.time += dt;
     RC.input.pollPad(dt);
+    const rdt = dt;
+    if (G.slow > 0) { G.slow -= dt; dt *= G.slowK; }                                // câmera lenta curta (fim de combo, chefe caindo)
     if (G.hitstop > 0) { G.hitstop -= dt; dt = 0; }
+    else { const k = Math.exp(-rdt * 22); G.kickX *= k; G.kickY *= k; }              // tranco da câmera volta como mola depois do congelamento
     if (G.state === 'playing') {
       // física em subpassos de no máximo 1/240 s: o pulo tem a mesma altura a 30, 60 ou 144 Hz
       // (o gerador de fases conta com o pulo "ideal"); para se a fase acabar ou um impacto congelar a tela

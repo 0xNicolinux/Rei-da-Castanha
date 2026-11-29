@@ -108,7 +108,7 @@
         spr(fr, cx - 14 * S, fy - 26 * S + 4 + dy, S * (1 + Math.max(0, 0.25 - tt)), S * (1 + Math.max(0, 0.25 - tt)), { col: [w, w, w, al], rot: tt * 11 * (e.dir || 1), px: 14 * S, py: 13 * S });
         continue;
       }
-      if (e.def.draw) { e.def.draw(e, t, API); continue; }
+      if (e.def.draw) { G.curE = e; e.def.draw(e, t, API); G.curE = null; continue; }
       let name, ax, ay;
       if (e.type === 'ant') { name = 'ant_' + (1 + (Math.floor(e.anim * 14) % 8)); ax = 18; ay = 30; }
       else if (e.type === 'gator') { name = 'gator_' + (1 + (Math.floor(e.anim * 5) % 4)); ax = 24; ay = 46; }
@@ -126,7 +126,8 @@
       const r0 = rc[name];
       blob(cx, e.air ? e.floorY : fy, 22, 0.32);
       const offX = (flip < 0 ? (r0.w - ax) * S : ax * S) * ex;
-      const hf = e.stun > 0.36 ? 2.6 : dim;      // 1-2 quadros de clarão branco ao tomar o golpe
+      const hf = e.hitFlash > 0 || e.stun > 0.36 ? 2.6 : dim;      // clarão branco ao tomar o golpe
+      if (e.squash > 0.01) { ex *= 1 + e.squash; ey *= 1 - e.squash * 0.8; }   // amassa com o tapa e volta
       spr(name, cx - offX, fy - ay * S * ey, flip * S * ex, S * ey, { col: [hf, hf, hf, 1], rot: er, px: offX, py: ay * S * ey });
       if (e.st === 'warn' && e.stun <= 0 && rc.fx_excl) {                            // "!" de aviso, como a vespa
         const rx = rc.fx_excl, k = Math.min(1, e.stT / 0.1);
@@ -332,7 +333,7 @@
     let cam = G.camX;
     if (G.state === 'title') cam = clamp(G.camX + (G.mouseX - 0.5) * 80, 0, lv.width - WW);
     const shk = G.shake > 0.05 ? [(Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake] : [0, 0];
-    R.begin(Math.round((cam + shk[0]) * 2) / 2, shk[1], t);
+    R.begin(Math.round((cam + shk[0] - (G.kickX || 0)) * 2) / 2, shk[1] - (G.kickY || 0), t);
     const E = R.env;
     E.ambient = m.ambient; E.sunDir = m.sunDir; E.sunCol = m.sunCol; E.fog = m.fog;
     R.drawSky(m);

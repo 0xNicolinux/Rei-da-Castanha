@@ -42,9 +42,12 @@
   function draw(name, x, y, o) {
     o = o || {};
     const r = A.rects[name]; if (!r) return;
-    const sx = (o.sx || 1) * S, sy = (o.sy || 1) * S, w = r.w * sx, h = r.h * sy;
+    const ce = G.curE;                                    // inimigo sendo desenhado agora (render.js): clarão e amassada do golpe
+    const sq = ce && ce.squash > 0.01 ? ce.squash : 0;
+    const sx = (o.sx || 1) * S * (1 + sq), sy = (o.sy || 1) * S * (1 - sq * 0.8), w = r.w * sx, h = r.h * sy;
     const so = {};
     if (o.col) so.col = o.col;
+    if (ce && ce.hitFlash > 0) so.col = [2.6, 2.6, 2.6, 1];
     if (o.emit) so.emit = o.emit;
     if (o.lit !== undefined) so.lit = o.lit;
     if (o.rot) { so.rot = o.rot; so.noSnap = true; }
@@ -548,7 +551,7 @@
       const cx = e.x + e.w / 2;
       e.shield = false; e.air = false; setH(e, 118);
       launch(e, 'punch', { k: 0.95, max: 4.2 }); e.dd.vy = -820; e.dd.vx *= 0.55; e.dd.vr *= 0.5; e.dd.maxBounce = 3;
-      G.shake = 16; G.flash = 0.55; G.hitstop = 0.18; G.aberr = Math.max(G.aberr || 0, 0.06);
+      G.shake = 16; G.flash = 0.55; G.hitstop = 0.18; G.aberr = Math.max(G.aberr || 0, 0.06); G.slow = 1.1; G.slowK = 0.3;   // chefe cai em câmera lenta
       A.burst('spark', cx, e.y + e.h * 0.4, 40, 460, { col: [1, 0.85, 0.4], life: 0.9, size: 1.1 });
       A.burst('spark', cx, e.y + e.h * 0.4, 24, 340, { col: [1, 0.4, 0.3], life: 0.7 });
       A.sfx('kill', 0.5, 0.5);

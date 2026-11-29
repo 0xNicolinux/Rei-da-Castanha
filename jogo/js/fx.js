@@ -66,6 +66,12 @@
     impact(cx, cy, API().player.facing, true);
   });
 
+  // golpe que não mata (game.js feel): leque de faíscas para o lado do golpe, clarão e anel; mais forte, maior
+  EV.on('hit', (x, y, dir, pow) => {
+    impact(x, y, dir || API().player.facing, pow >= 2, pow >= 3 ? [1, 0.95, 0.75] : null);
+    if (pow >= 3) P('ring', x, y, { life: 0.34, size: 3.6, col: [1, 1, 0.9], add: 1, a: 0.55 });
+  });
+
   EV.on('nutTaken', (n) => {
     const gold = n.golden;
     const col = gold ? [1, 0.9, 0.4] : [1, 0.72, 0.32];
