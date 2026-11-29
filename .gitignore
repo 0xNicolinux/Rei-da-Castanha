@@ -8,3 +8,7 @@ production/session-state/
 .claude/agent-memory/
 .claude/worktrees/
 .DS_Store
+
+# === Node (lint) ===
+node_modules/
+__pycache__/

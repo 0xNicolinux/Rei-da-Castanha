@@ -36,5 +36,30 @@ Em toda fase há **3 castanhas douradas** escondidas. Ache as três e ganhe um c
   - tronco seco: um tabefe derruba e ele vira ponte.
 - **Jangadas:** levam quem está em cima.
 
+## Código (`js/`, carregado nesta ordem pelo `index.html`)
+Sem bundler: cada arquivo é um script de navegador que pendura sua parte em `window.RC`.
+
+| Arquivo | Responsabilidade |
+|---|---|
+| `util.js` | matemática e cores (`clamp`, `lerp`, `hexLin`…) e o barramento de eventos `RC.events` |
+| `sprites-*.js` | imagens embutidas em base64 (geradas; o jogo roda direto de `file://`) |
+| `config.js` | `RC.TUNING`: valores de ajuste das ações do Rei (bola, tabefe, planar, pancada…) |
+| `levels.js` | as 5 fases feitas à mão e a física base (`RC.PHYS`) |
+| `gl.js` | renderer WebGL2: lotes de sprites, luz dinâmica, normal maps, pós-processamento |
+| `moods.js` | hora do dia de cada fase (céu, neblina, sol) |
+| `pixelart.js` | sprites desenhados por código (coroa, plantas, bichos, NPCs, itens) |
+| `art.js` | utilitários de canvas, normal maps e montagem do atlas |
+| `world.js`, `decor.js` | cenário: terreno, florestas de fundo, decoração |
+| `audio.js` | música e sons procedurais (Web Audio, sem arquivos) |
+| `game.js` | estado, física do Rei, inimigos básicos, fluxo de telas e o loop; expõe `RC.game` |
+| `render.js` | desenho de cada quadro (`RC.view`) |
+| `input.js` | teclado, toque e controle (`RC.input`) |
+| `fx.js`, `hud.js` | efeitos de impacto e interface |
+| `enemies.js`, `props.js`, `setpieces.js`, `mechanics.js`, `missions.js` | chefão, objetos, cenas, água/cipós/pontes e missões |
+
+## Testes
+    npm install && npm run lint      # ESLint
+    npm run test:smoke               # as 5 fases no desktop e no celular (precisa de playwright e Chrome)
+
 ## Créditos
 Veja `LICENSE-ASSETS.txt`.

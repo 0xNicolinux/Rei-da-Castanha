@@ -1,0 +1,14 @@
+{
+  "name": "rei-da-castanha",
+  "private": true,
+  "description": "Site e jogo Rei da Castanha: Pânico na Floresta",
+  "scripts": {
+    "lint": "eslint .",
+    "test:smoke": "python3 tests/integration/smoke.py",
+    "serve": "python3 -m http.server 8000"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0"
+  }
+}

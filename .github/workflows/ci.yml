@@ -1,0 +1,17 @@
+# Lint + teste de fumaça (as 5 fases no desktop e no celular) a cada push e pull request.
+name: CI
+on: [push, pull_request]
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run lint
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright
+      - run: npm run test:smoke
+        env: { CHROME: /usr/bin/google-chrome }
