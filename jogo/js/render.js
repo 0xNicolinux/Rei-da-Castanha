@@ -49,7 +49,7 @@
       if (d.z !== -1 || !rc[d.name]) continue;
       const r0 = rc[d.name], w = r0.w * S;
       if (d.x + w < cam - 40 || d.x - w > cam + WW + 40) continue;
-      spr(d.name, d.x - (d.flip || 1) * w / 2, d.y - r0.h * S, (d.flip || 1) * S, S, { shear: Math.sin(t * 0.6 + d.ph) * 1.5 });
+      spr(d.name, d.x - (d.flip || 1) * w / 2, d.y - r0.h * S, (d.flip || 1) * S, S, { col: [0.84, 0.82, 0.8, 1], shear: Math.sin(t * 0.6 + d.ph) * 1.2 });   // um tom abaixo do plano do jogo (opaco)
     }
   }
 

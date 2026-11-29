@@ -37,6 +37,7 @@
     }
     for (const r0 of lv.rafts || []) {
       const r = Object.assign({ dir: 1, speed: 55 }, r0);
+      r.y -= 16;                                            // a tora do pacote é grossa: metade fica acima da linha d'água
       r.plat = { x: r.x0, y: r.y, w: r.w, kind: 'raft', mech: true };
       lv.platforms.push(r.plat); rafts.push(r);
     }

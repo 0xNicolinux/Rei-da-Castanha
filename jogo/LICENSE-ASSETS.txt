@@ -8,8 +8,8 @@ As irmãs Mel e Noz são o esquilo do Sunny Land Woods com outra paleta.
 QUADROS NOVOS DO REI (derivados do esquilo CC0, próprios do projeto)
 Socos, nadar, pendurado, freada e escalar em jogo/assets/rei/extra/ foram feitos pixel a pixel a partir dos quadros do esquilo do Sunny Land Woods (CC0), só com as 8 cores dele, por tools/sprites/rei_extra.py (rode de novo para regerar).
 
-MODELADO NO BLENDER (próprio do projeto)
-Pontes, alavanca, tronco e jangada (tools/blender/props.py) e arbustos e árvores de fundo (tools/blender/cenario.py), renderizados em pixel art com normal map e embutidos em js/sprites-props.js e js/sprites-cenario.js.
+CENÁRIO MONTADO COM O PACOTE SUNNY LAND WOODS (CC0)
+Árvores, arbustos, pontes, jangada, torre e alavanca em js/sprites-woods.js são colagens exatas de peças de assets/woods/ENVIRONMENT (Ansimuz, CC0), feitas por tools/sprites/woods_cenario.py. O caminhão segue modelado no Blender (js/sprites-blender.js).
 
 GERADO POR CÓDIGO (próprio do projeto)
 Terreno, plataformas de galho, florestas de fundo, céu, coroa, partículas, música e sons, e toda a iluminação/shaders são gerados em tempo de execução (js/world.js, js/pixelart.js, js/art.js, js/audio.js, js/gl.js).

@@ -18,7 +18,7 @@
     // cipós, cordas e alavancas são interativos: nada de árvore ou arbusto confundindo a leitura deles
     for (const r of lv.ropes || []) keepOut.push([r.x - 70, r.x + 70]);
     for (const v of lv.vines || []) keepOut.push([v.x - 90, v.x + 90]);
-    for (const br of lv.bridges || []) if (br.lever) keepOut.push([br.lever.x - 60, br.lever.x + 60]);
+    for (const br of lv.bridges || []) { if (br.lever) keepOut.push([br.lever.x - 60, br.lever.x + 60]); keepOut.push([br.x0 - 120, br.x1 + 120]); }
     keepOut.push([lv.start.x + 250, lv.start.x + 350], [lv.goal.x - 60, lv.goal.x + 260], [lv.start.x - 40, lv.start.x + 40]);
     const blocked = (x) => keepOut.some((k) => x > k[0] && x < k[1]);
     const crowded = (x, z, r) => taken.some((t) => t[1] === z && Math.abs(t[0] - x) < r);
@@ -44,15 +44,13 @@
       }
       // arbustos em moitas de 1 a 2, atrás do Rei (z = 0)
       // cada arbusto (~120 px) cabe inteiro no trecho, longe da beira e da água
-      const BUSH_HALF = 64;
-      for (let x = x0 + BUSH_HALF + 16 + rnd() * 80; x + BUSH_HALF + 16 < x1; x += 220 + rnd() * 260) {
+      // meia largura de cada moita do pacote (texels = px/2 na tela, então a meia largura em px é a largura em texels)
+      const BUSH_HALF = { bush_1: 55, bush_2: 91, bush_3: 119 };
+      for (let x = x0 + 140 + rnd() * 80; x + 140 < x1; x += 260 + rnd() * 260) {
         if (rnd() < 0.4) continue;
-        const n = rnd() < 0.35 && x + 70 + BUSH_HALF + 16 < x1 ? 2 : 1;
-        for (let i = 0; i < n; i++) {
-          const bx = x + i * 70, xa = bx - BUSH_HALF, xb = bx + BUSH_HALF;
-          if (blocked(xa) || blocked(bx) || blocked(xb) || wet(xa, xb)) continue;
-          add({ kind: 'bush', name: `bush_${1 + Math.floor(rnd() * 3)}`, x: bx, y: y + 3, ph: rnd() * 6, z: 0, flip: rnd() < 0.5 ? -1 : 1 }, 60);
-        }
+        const name = `bush_${1 + Math.floor(rnd() * 3)}`, h = BUSH_HALF[name], xa = x - h, xb = x + h;
+        if (xa < x0 + 16 || xb > x1 - 16 || blocked(xa) || blocked(x) || blocked(xb) || wet(xa, xb)) continue;
+        add({ kind: 'bush', name, x, y: y + 3, ph: rnd() * 6, z: 0, flip: rnd() < 0.5 ? -1 : 1 }, 60);
       }
       // manchas de grama: centros com densidade vinda de ruído
       for (let x = x0; x < x1; x += 11) {

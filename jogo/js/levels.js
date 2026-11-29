@@ -19,6 +19,7 @@
     COYOTE: 0.1, BUFFER: 0.13, STOMP_V: 470, W: 26, H: 38
   };
   const NAMES = ['A Toca ao Amanhecer', 'Mata Fechada', 'Entardecer no Cipoal', 'Hora Azul', 'Festival Sob a Lua'];
+  const RAFT_W = 192;                 // a tora do pacote (96 texels) desenhada a 2x: a jangada tem a largura do sprite
   const SPEED = { ant: 85, hopper: 60, gator: 45, wasp: 70, beetle: 46, toad: 0 };
 
   /* ------------------------------------------------------------ construtor */
@@ -62,7 +63,7 @@
       vine(x, y, len) { lv.vines.push({ x: Math.round(x), y, len }); },
       rope(x, y0, y1) { lv.ropes.push({ x: Math.round(x), y0, y1 }); },
       bridge(type, x0, x1, y, lever) { lv.bridges.push({ type, x0, x1, y, lever }); },
-      raft(x0, x1, y, w, speed) { lv.rafts.push({ x0, x1, y, w: w || 96, speed: speed || 55 }); },
+      raft(x0, x1, y, w, speed) { lv.rafts.push({ x0, x1, y, w: w || RAFT_W, speed: speed || 55 }); },
       lantern(x, y, len, hue) { lv.lanterns.push({ x, y, len: len || 40, hue: hue || 0 }); },
       /* chegada: trecho plano de 24 colunas com o caminhão na 9ª */
       finish(row) {
@@ -151,7 +152,7 @@
     B.enemy('ant', 56, 62); B.cp(68);
     const corda = { x: X(68), y: 168 };
     const p1 = B.pool(24, 11, 4);                                     // 72..95 o grande lago
-    B.raft(X(p1) + 8, X(p1 + 24) - 8, 362, 96, 60);
+    B.raft(X(p1) + 8, X(p1 + 24) - 8, 362, RAFT_W, 60);
     B.vine(X(p1 + 12) + 16, 120, 170);
     B.line(X(p1 + 3), 330, 5, 40); B.line(X(p1 + 9), 420, 6, 30); B.line(X(p1 + 15), 330, 5, 40);
     const palheta = { x: X(p1 + 12), y: 458 };
@@ -270,7 +271,7 @@
     const B = builder(4), X = B.X, lv = B.lv;
     B.run(15, 13); B.line(X(6), 392, 6, 40); B.blocks(7, 3, 2);
     const p1 = B.pool(20, 13, 3);                                     // 15..34 lago das lanternas
-    B.raft(X(p1) + 8, X(p1 + 11), 426, 96, 50); B.raft(X(p1 + 9), X(p1 + 20) - 8, 426, 96, 64);
+    B.raft(X(p1) + 8, X(p1 + 11), 426, RAFT_W, 50); B.raft(X(p1 + 9), X(p1 + 20) - 8, 426, RAFT_W, 64);
     B.vine(X(p1 + 6) + 16, 110, 190); B.vine(X(p1 + 14) + 16, 110, 190);
     B.line(X(p1 + 2), 390, 8, 40); B.line(X(p1 + 11), 390, 7, 40);
     B.secret(X(p1 + 10), 150, 'lanterna alta');
@@ -283,7 +284,7 @@
     B.secret(X(c2 + 12), 160, 'topo do andaime');
     const g2 = B.gap(7); B.bridge('log', X(g2), X(g2 + 7), 384);     // 73..79
     const c3 = B.run(18, 12); B.enemy('beetle', c3 + 3, c3 + 8); B.enemy('ant', c3 + 11, c3 + 16);  // 80..97
-    const p2 = B.pool(9, 12, 4); B.raft(X(p2) + 8, X(p2 + 9) - 8, 394, 96, 58);                     // 98..106
+    const p2 = B.pool(9, 12, 4); B.raft(X(p2) + 8, X(p2 + 9) - 8, 394, RAFT_W, 58);                     // 98..106
     B.line(X(p2 + 2), 360, 5, 40); B.secret(X(p2 + 8), 488, 'fundo do lago');
     const c4 = B.run(8, 12); B.cp(c4 + 3);                            // 107..114
     B.run(2, 13);
