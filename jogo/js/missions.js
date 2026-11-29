@@ -14,9 +14,11 @@
   /* ------------------------------------------------------------ roteiro (pt-BR)
      Diálogo de gente, não de manual: cada um quer alguma coisa, ninguém explica o óbvio, as falas se cortam
      e a piada sai do personagem (referência: o vaivém de GTA V e o subtexto de Red Dead Redemption 2).
-     Nada de palavra que ninguém usa; no máximo ~110 caracteres por fala.
-     Rei: vaidoso, dramático, inseguro com a coroa; jura que o que ele cata é castanha (é noz, e todo mundo sabe).
-     Urubu: tem um "canal" de fofoca ao vivo; inventa fonte, erra com confiança, no fundo é solitário.
+     Nada de palavra que ninguém usa; mire em ~90 caracteres por fala (caixa de diálogo de celular).
+     Rei: pilha de nervos de coroa; fala rápido, catastrofiza, se irrita com tudo, mas encara e ama as irmãs.
+       Jura que o que ele cata é castanha (é noz, e todo mundo sabe).
+     Urubu: tem um "canal" de fofoca ao vivo; tranquilão, seco, preguiçoso, trocadilho ruim de propósito.
+       Zoa o Rei sem levantar a voz, inventa fonte e sabe mais do que diz. No fundo é solitário.
      Capanga Ursinho: terceirizado do Barão, sem hora extra, só quer bater o ponto.
      Mel: empreendedora, transforma tudo em negócio. Noz: seca, uma palavra resolve.
      Gambá: caminhoneiro de poucas palavras; não dirige no escuro desde "aquela vez".
@@ -32,50 +34,60 @@
     ['Lua cheia, palco montado, ingresso roubado.', 'O Barão já está passando o som']
   ];
   const INTRO = [
-    [D('Rei', 'rei', L('shock', 'Doze mil castanhas. Contei ontem, contei hoje cedo. Agora a despensa só tem eco.')),
-      D(URUBU, 'corvo', 'Fofoca da Mata, ao vivo: Rei é assaltado! Majestade, uma palavrinha pros seguidores?'),
-      D('Rei', 'rei', 'Desliga isso, Urubu.'), D(URUBU, 'corvo', 'Já tá rodando. Minhas fontes dizem que foi um tigre.'),
-      D('Rei', 'rei', 'Que tigre, rapaz? A trilha tá cheia de pegada de urso.'),
-      D('Rei', 'rei', L('angry', 'E olha ele ali, fugindo com o MEU saco na maior cara de pau!'))],
-    [D(URUBU, 'corvo', "Saiu o panfleto: 'Barão Urso, a volta do ídolo'. Volta de onde? Ninguém lembra que ele foi."),
-      D('Rei', 'rei', 'Ele pagou esse show com o meu estoque. Vou subir naquele palco e tomar o microfone dele.'),
-      D(URUBU, 'corvo', 'Com que guitarra? A tua é imaginária, Majestade.'),
-      D('Rei', 'rei', 'A corda tá nas copas e a palheta no fundo do lago. Ouvi no teu próprio canal.'),
-      D(URUBU, 'corvo', 'E o amplificador?'), D('Rei', 'rei', L('happy', 'Numa ilha, depois de uma ponte levantada. Que dia maravilhoso.'))],
-    [D(URUBU, 'corvo', 'Exclusivo: Mel e Noz tão presas em gaiola lá no Cipoal. A gangue quer resgate.'), D('Rei', 'rei', 'Quanto?'),
-      D(URUBU, 'corvo', 'Não sei. Mas a Mel já tá negociando desconto de dentro da gaiola.'), D('Rei', 'rei', 'E como eu chego lá?'),
-      D(URUBU, 'corvo', 'No Cipoal não tem chão, Majestade. É cipó ou é tchau.'), D('Rei', 'rei', L('happy', 'Então segura teu microfone. O Rei vai voar.'))],
+    [D('Rei', 'rei', L('shock', 'Doze mil castanhas. Contei ontem, contei hoje cedo. Cadê? CADÊ? Vou ter um treco.')),
+      D(URUBU, 'corvo', 'Bom dia, Majestade. Tô ao vivo. Dá um tchauzinho pro pessoal.'),
+      D('Rei', 'rei', 'Desliga isso! Eu fui ROUBADO e você tá filmando o pior dia da minha vida!'),
+      D(URUBU, 'corvo', 'Relaxa... minhas fontes dizem que foi um tigre.'),
+      D('Rei', 'rei', 'Tigre?! Isso é pegada de urso, criatura! Pronto, agora eu tenho medo de tigre também!'),
+      D('Rei', 'rei', L('angry', 'Olha ele ali com o MEU saco! Ai, meu coração... Volta aqui, ladrão!'))],
+    [D(URUBU, 'corvo', "Saiu o panfleto: 'Barão Urso, a volta do ídolo'. Volta de onde? Ninguém viu ele ir."),
+      D('Rei', 'rei', 'Ele pagou esse show com o MEU estoque. Eu vou subir naquele palco. Vou. Vou mesmo.'),
+      D(URUBU, 'corvo', 'Com que guitarra? A sua é imaginária, Majestade. Pelo menos tá afinada.'),
+      D('Rei', 'rei', 'Corda nas copas, palheta no fundo do lago. Ouvi no teu canal. Não julga.'),
+      D(URUBU, 'corvo', 'heh. E o amplificador?'),
+      D('Rei', 'rei', L('happy', 'Numa ilha. Atrás de uma ponte levadiça. Tem que achar a alavanca. Que dia MARAVILHOSO.'))],
+    [D(URUBU, 'corvo', 'Notícia quentinha: Mel e Noz tão presas em gaiola no Cipoal. A gangue quer resgate.'),
+      D('Rei', 'rei', 'Minhas irmãs?! Quanto? Quanto eles querem? Eu pago! Eu não tenho, mas eu pago!'),
+      D(URUBU, 'corvo', 'Não sei. Mas a Mel já tá pedindo desconto lá de dentro.'),
+      D('Rei', 'rei', 'Claro que tá. E como eu chego lá? Fala logo que eu tô suando embaixo da coroa.'),
+      D(URUBU, 'corvo', 'No Cipoal não tem chão, Majestade. É cipó ou é tchau.'),
+      D('Rei', 'rei', L('happy', 'Ótimo. Pendurado. Lá no alto. Eu AMO altura. Segura a coroa que o Rei vai voar.'))],
     [D('Gambá', 'texugo', 'Não dirijo no escuro.'), D('Rei', 'rei', 'Por quê?'), D('Gambá', 'texugo', 'Já dirigi.'),
-      D('Rei', 'rei', '...Tá. Eu acendo os lampiões e baixo as pontes. Você só vem atrás.'), D('Gambá', 'texugo', 'Devagar.'),
-      D('Rei', 'rei', 'Devagar, Gambá. Entendi da primeira vez.')],
+      D('Rei', 'rei', '...Tá. Ótimo. Eu acendo os lampiões e baixo as pontes. Sozinho. Você só vem atrás.'), D('Gambá', 'texugo', 'Devagar.'),
+      D('Rei', 'rei', 'DEVAGAR, eu entendi! Eu tô calmo! Eu tô calmíssimo, Gambá!')],
     [D('Irmã Mel', 'irma1', 'Depois do lago é o festival. Cambista vendendo ingresso a três castanhas. As TUAS castanhas.'),
-      D('Rei', 'rei', 'Eu sou a atração principal, Mel. Ninguém cobra ingresso do Rei.'), D('Irmã Noz', 'irma2', 'Cobram sim.'),
-      D('Irmã Mel', 'irma1', 'Eu já cobrei. Tá anotado.'), D('Rei', 'rei', L('angry', 'Pega o baixo, Noz. Hoje o Barão desce do palco no tapa.'))]
+      D('Rei', 'rei', 'Cambista com o meu estoque. Que beleza. Mel, eu sou a atração! Rei não paga ingresso!'), D('Irmã Noz', 'irma2', 'Paga.'),
+      D('Irmã Mel', 'irma1', 'Eu já cobrei. Tá anotado.'), D('Rei', 'rei', L('angry', 'Pega o baixo, Noz. Hoje o Barão desce daquele palco nem que eu infarte.'))]
   ];
   /* gag das nozes: o "Rei da Castanha" passa o jogo catando noz (o fruto tem chapeuzinho) e nega até o fim */
-  const NOZ_GAG = [D(URUBU, 'corvo', 'Majestade, posso falar uma coisa? Isso aí que você tá catando é noz.'), D('Rei', 'rei', 'É castanha.'),
-    D(URUBU, 'corvo', 'Tem chapeuzinho. Castanha não usa chapéu. Noz usa.'), D('Rei', 'rei', 'Essa usa. É castanha importada.'),
-    D(URUBU, 'corvo', 'Importada de onde?'), D('Rei', 'rei', 'Da minha despensa. Próxima pergunta.'),
-    D(URUBU, 'corvo', 'Então o senhor é o Rei da Noz.'), D('Rei', 'rei', L('angry', 'Fala isso no teu canal e eu te deixo sem pena nenhuma.'))];
+  const NOZ_GAG = [D(URUBU, 'corvo', 'Majestade... posso falar uma coisa? Isso aí que o senhor tá catando é noz.'),
+    D('Rei', 'rei', 'É castanha. Não começa. Hoje não. Hoje NÃO.'),
+    D(URUBU, 'corvo', 'Tem chapeuzinho. Castanha não usa chapéu.'), D('Rei', 'rei', 'Essa usa. É castanha importada.'),
+    D(URUBU, 'corvo', 'Importada de onde?'), D('Rei', 'rei', L('angry', 'Da minha despensa! Próxima pergunta!')),
+    D(URUBU, 'corvo', 'Então o senhor é o Rei da Noz. Faz sentido. Vive com o estômago em noz.'),
+    D('Rei', 'rei', L('angry', 'Fala isso no teu canal e eu te depeno ao vivo!'))];
   const BOSS_INTRO = [D('Barão Urso', 'barao', 'Ora, ora! Sua Majestade na minha plateia! Comprou ingresso ou entrou de penetra?'),
-    D('Rei', 'rei', 'Cadê as doze mil castanhas, Barão?'),
+    D('Rei', 'rei', 'Cadê as doze mil castanhas, Barão? E eu não tô tremendo, tá? É raiva.'),
     D('Barão Urso', 'barao', 'Investidas! Ninguém lota show com talento hoje em dia. Lota com comida de graça.'),
-    D('Rei', 'rei', 'Comida de graça com o estoque DOS OUTROS.'), D('Barão Urso', 'barao', L('angry', 'É marketing! Luzes! Que comece o duelo!'))];
+    D('Rei', 'rei', 'Com o estoque DOS OUTROS! Eu não durmo há três dias por tua causa!'),
+    D('Barão Urso', 'barao', L('angry', 'É marketing! Luzes! Que comece o duelo!'))];
   const RHYME = [D('Barão Urso', 'barao', L('angry', 'Eu sou o Barão, o dono do refrão! Você é rei de despensa vazia, irmão!')),
     D('Barão Urso', 'barao', L('angry', 'Rimo com trovão, com furacão, com... com... requeijão!'), 'Não, pera. Essa não valeu.')];
   const DONE = [
-    [D('Rei', 'rei', "'Barão Urso: a volta do ídolo. Festival sob a lua.' Ele me roubou pra pagar um SHOW?"),
-      D(URUBU, 'corvo', 'Fontes dizem que ele é enorme no Egito.'), D('Rei', 'rei', 'Que fontes?'), D(URUBU, 'corvo', 'Eu. Eu sou as fontes.')],
-    [D('Rei', 'rei', L('happy', 'Corda, palheta, amplificador. Agora só falta alguém que saiba tocar.')),
-      D(URUBU, 'corvo', 'As irmãs Mel e Noz tocam que é uma beleza. Problema: tão presas no Cipoal.'),
-      D('Rei', 'rei', 'Você fica sabendo de tudo antes de todo mundo, né?'), D(URUBU, 'corvo', 'Ninguém me chama pra nada. Aí eu presto atenção.')],
+    [D('Rei', 'rei', L('shock', "'Barão Urso: a volta do ídolo.' Ele me roubou pra pagar um SHOW? Eu vou desmaiar.")),
+      D(URUBU, 'corvo', 'Fontes dizem que ele é enorme no Egito.'), D('Rei', 'rei', 'Que fontes?!'), D(URUBU, 'corvo', '...Eu. Eu sou as fontes.')],
+    [D('Rei', 'rei', L('happy', 'Corda, palheta, amplificador! Tudo! Agora... quem é que sabe tocar isso? Ai, não.')),
+      D(URUBU, 'corvo', 'Mel e Noz tocam bonito. Detalhe: tão presas numa gaiola lá no Cipoal.'),
+      D('Rei', 'rei', 'Como é que você sabe de tudo antes de todo mundo?!'),
+      D(URUBU, 'corvo', 'Ninguém me chama pra nada. Sobra tempo pra prestar atenção.')],
     [D('Irmã Mel', 'irma1', 'O Gambá leva a gente pro festival. Frete por minha conta. Quer dizer, por tua conta.'), D('Irmã Noz', 'irma2', 'Eu toco baixo.'),
-      D('Rei', 'rei', L('happy', 'E eu toco o terror.'))],
-    [D('Gambá', 'texugo', 'Chegamos.'), D('Rei', 'rei', "Nem um 'valeu, Majestade'? Baixei ponte, acendi lampião, apanhei de besouro..."),
+      D('Rei', 'rei', L('happy', 'E eu toco o terror. Depois eu deito um pouco, que meu peito tá doendo.'))],
+    [D('Gambá', 'texugo', 'Chegamos.'), D('Rei', 'rei', "Nem um 'valeu'? Baixei ponte, acendi lampião, apanhei de besouro! Quase morri, Gambá!"),
       D('Gambá', 'texugo', '...Chegamos, Majestade.')],
     [D('Barão Urso', 'barao', L('shock', 'Sabe quantas vezes me chamaram pra tocar em dez anos? Nenhuma. Nem em chá de bebê.')),
-      D('Rei', 'rei', 'E a solução foi roubar doze mil castanhas?'), D('Barão Urso', 'barao', 'Pareceu uma boa ideia na hora. Sempre parece.'),
-      D('Rei', 'rei', 'O Rei não perdoa. O Rei divide. E você leva o amplificador de volta nas costas.'),
+      D('Rei', 'rei', 'E a solução foi roubar doze mil castanhas? Eu tô perdendo pelo de nervoso!'),
+      D('Barão Urso', 'barao', 'Pareceu uma boa ideia na hora. Sempre parece.'),
+      D('Rei', 'rei', 'O Rei não perdoa. O Rei divide. E você carrega o amplificador de volta nas costas.'),
       D('Barão Urso', 'barao', L('happy', 'Roadie! Aceito! Tem crachá?'))]
   ];
   const EPILOGUE = ['Doze mil nozes de volta à despensa.', 'Ninguém teve coragem de corrigir o Rei'];
@@ -259,11 +271,11 @@
     for (let i = 0; i < 18; i++) G.nuts.push({ x: px - 260 + i * 30, y: -20 - (i % 4) * 30, golden: i % 6 === 0, taken: false, ph: 0, mag: false, vy: 40, drop: true });
   }
   const CATCH = [
-    [D('Capanga Ursinho', 'capanga', L('shock', 'Ai! Calma, patrão! Eu sou terceirizado!')), D('Rei', 'rei', 'Então devolve o que é meu e vai terceirizar longe.')],
+    [D('Capanga Ursinho', 'capanga', L('shock', 'Ai! Calma, patrão! Eu sou terceirizado!')), D('Rei', 'rei', 'Terceirizado o quê?! Devolve o que é meu antes que eu tenha um troço!')],
     [D('Capanga Ursinho', 'capanga', 'De novo? Meu turno acabou faz uma hora. Hora extra o Barão não paga, sabia?')],
     [D('Capanga Ursinho', 'capanga', L('shock', 'Tá bom, tá bom! Foi o Barão!'), 'Tá tudo nesse panfleto. Pelo amor, não fala que fui eu.')]
   ];
-  const PART_LINE = { item_corda: 'Cipó trançado. Tensão boa. Dá pra afinar em mi.', item_palheta: 'Pedrinha lisa do fundo do lago. Palheta raiz.', item_amp: L('happy', 'Um amplificador largado numa ilha. Alguém aqui tem problema com o volume.') };
+  const PART_LINE = { item_corda: 'Cipó trançado. Dá pra afinar em mi. Pronto, uma coisa deu certo hoje. Uma.', item_palheta: 'Pedrinha lisa do fundo do lago. Palheta raiz. Tô encharcado, mas é raiz.', item_amp: L('happy', 'Um amplificador largado numa ilha. Quem larga isso aqui? Gente doida. Igual eu.') };
 
   /* ------------------------------------------------------------ eventos */
   EV.on('stageLoaded', (lv) => {
@@ -346,7 +358,7 @@
             g.burst('spark', c.x, c.foot - 40, 26, 320, { col: [1, 0.85, 0.5], life: 0.8 });
             g.burst('leaf', c.x, c.foot - 30, 8, 260, { name: 'crate_piece_1', g: 900, vr: 10, life: 1 });
             M.trail.push({ name: c.name, x: c.x, y: c.foot });
-            say(c.i ? [D('Irmã Noz', 'irma2', 'Valeu.'), D('Rei', 'rei', 'Noz... que nome bonito.'), D('Irmã Noz', 'irma2', 'Nem começa.')] : [D('Irmã Mel', 'irma1', 'Até que enfim! Pelo resgate te dou dez por cento no frete.'), D('Rei', 'rei', 'Eu nem te cobrei.'), D('Irmã Mel', 'irma1', 'Então te devo vinte. Anotado.')]);
+            say(c.i ? [D('Irmã Noz', 'irma2', 'Valeu.'), D('Rei', 'rei', 'Noz! Você tá bem? Machucou? Te deram comida? Fala alguma coisa!'), D('Irmã Noz', 'irma2', 'Falei. Valeu.')] : [D('Irmã Mel', 'irma1', 'Até que enfim! Pelo resgate te dou dez por cento no frete.'), D('Rei', 'rei', 'Desconto?! Eu quase despenquei de um cipó por você, Mel!'), D('Irmã Mel', 'irma1', 'Tá bom, vinte. Anotado.')]);
             objective();
             if (M.cur() >= M.max) startEscape();
           }
