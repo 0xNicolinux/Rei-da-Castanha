@@ -24,6 +24,22 @@
     return m;
   }
 
+  /* Calibração de luz (aplicada em cima de cada humor). Antes a imagem saía lavada: desfoque de miniatura
+     borrava terreno e copas, e neblina + bloom + raios clareavam tudo. Agora pixel art nítida, mais contraste e
+     mais luz direta nos atores (forma e sombra legíveis), mantendo a cor de cada hora do dia. */
+  const CAL = Object.freeze({ depthBlur: 0.35, bloom: 0.75, bloomThr: 0.05, rays: 0.72, contrast: 0.05, grain: 0.6, vignette: 0.85,
+    sunK: 1.12, ambK: 0.88, mist: 0.65 });
+  RC.LIGHT_CAL = CAL;
+  function calibrate(m, day) {
+    m.depthBlur *= CAL.depthBlur; m.bloom *= CAL.bloom; m.bloomThr = Math.min(0.98, m.bloomThr + CAL.bloomThr);
+    m.rays *= CAL.rays; m.contrast += CAL.contrast; m.grain *= CAL.grain; m.vignette *= CAL.vignette;
+    if (day) {                                             // à noite a luz direta da lua fica como estava
+      m.sunCol = m.sunCol.map((v) => v * CAL.sunK); m.ambient = m.ambient.map((v) => v * CAL.ambK);
+    }
+    m.mistK = CAL.mist;
+    return m;
+  }
+
   RC.MOODS = [
     mood({ // 0 — amanhecer dourado
       id: 'amanhecer', sky: ['#4d6fae', '#f0b080', '#ffe0a8'], sunDisc: '#fff0c8', cloud: '#ffd9b0', fog: '#f2c79a', mist: '#ffd8a8',
@@ -76,5 +92,6 @@
       fireflies: 0.9, leaves: 0.2, lanternK: 1.5, haze: 0.23
     })
   ];
+  RC.MOODS.forEach((m, i) => calibrate(m, i <= 2));
 
 })();

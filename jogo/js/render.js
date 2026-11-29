@@ -351,11 +351,11 @@
     const L = (set, par, y, dark, light, o) => R.drawLayer(set, par, bg.tile, y, bg.h, m, Object.assign({ dark, light }, o));
     const mul = (c, k) => c.map((v) => v * k);
     L(bg.mountains, 0.04, 0, m.mtnDark, m.mtnLight, { haze: 0.2, fogBottom: 0.55 });
-    R.drawMist(m, 0.05, 330, 0.4, 0.8);
+    R.drawMist(m, 0.05, 330, 0.4 * (m.mistK || 1), 0.8);
     L(bg.far, 0.09, 0, mul(m.fDark, 1.1), mul(m.fLight, 0.8), { haze: 0.34, fogBottom: 0.5 });
-    R.drawMist(m, 0.1, 360, 0.36, 1.0);
+    R.drawMist(m, 0.1, 360, 0.36 * (m.mistK || 1), 1.0);
     L(bg.mid, 0.2, 0, m.fDark, mul(m.fLight, 1.0), { haze: 0.1, fogBottom: 0.3 });
-    R.drawMist(m, 0.22, 400, 0.34, 1.3);
+    R.drawMist(m, 0.22, 400, 0.34 * (m.mistK || 1), 1.3);
     // raios de luz
     drawShafts(t, cam);
     L(bg.near, 0.4, 0, mul(m.fDark, 0.5), mul(m.fLight, 0.75), { haze: 0.04, fogBottom: 0.15 });
