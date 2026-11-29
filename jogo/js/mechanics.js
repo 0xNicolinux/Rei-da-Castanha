@@ -223,16 +223,43 @@
     const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 0.5) return;
     rect(x0 - th / 2, y0, th, L, col, { rot: -Math.atan2(dx, dy), px: th / 2, py: 0 });
   }
-  const VINE = [0.22, 0.42, 0.16, 1], VINE_HI = [0.42, 0.66, 0.26, 1];
-  function vineLine(pts, t) {
+  /* cipó desenhado como liana de verdade: contorno escuro, miolo verde com brilho, faixas de torção,
+     folhas em pares (balançam). Ele desce do alto da tela, como se viesse da copa (nada de bloco no ar). */
+  const VINE_INK = [0.07, 0.12, 0.05, 1], VINE = [0.24, 0.45, 0.15, 1], VINE_HI = [0.5, 0.74, 0.3, 1], VINE_SH = [0.13, 0.26, 0.09, 1];
+  function vineLine(pts, t, thick) {
+    const w = thick || 6;
+    for (let i = 0; i < pts.length - 1; i++) seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], w + 3, VINE_INK);
     for (let i = 0; i < pts.length - 1; i++) {
-      seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 5, VINE);
-      seg(pts[i][0] - 1, pts[i][1], pts[i + 1][0] - 1, pts[i + 1][1], 2, VINE_HI);
+      seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], w, VINE);
+      seg(pts[i][0] - w * 0.22, pts[i][1], pts[i + 1][0] - w * 0.22, pts[i + 1][1], 2, VINE_HI);
     }
-    const g = A();
-    for (let i = 1; i < pts.length; i += 2) {             // folhas presas no cipó
-      const [x, y] = pts[i], side = i % 4 === 1 ? 1 : -1, r = g.rects.leaf_1 || g.rects.leaf_0; if (!r) continue;
-      g.R.sprite(g.atlas.set, r, x + side * 2, y - 4, side * 2, 2, { rot: Math.sin(t * 2 + i) * 0.3 + side * 0.6, px: 0, py: 4, lit: 0.8 });
+    // faixas de torção: tracinhos inclinados ao longo do cipó
+    let acc = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0);
+      for (let d = (12 - acc) % 12; d < L; d += 12) {
+        const u = d / L, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u;
+        seg(x - w * 0.45, y - 2, x + w * 0.45, y + 2, 1.5, VINE_SH);
+      }
+      acc = (acc + L) % 12;
+    }
+    const g = A(), r = g.rects.leaf_0; if (!r) return;      // folha verde (leaf_1 é a de outono)
+    for (let i = 1; i < pts.length; i++) {                // folhas em pares, maiores, balançando
+      if (i % 2) continue;
+      const [x, y] = pts[i];
+      for (const side of [1, -1]) g.R.sprite(g.atlas.set, r, x + side * 3, y - 4, side * 3, 3, { rot: Math.sin(t * 2 + i + side) * 0.35 + side * 0.7, px: 0, py: 4, lit: 0.8 });
+    }
+  }
+  /* alça em laço na ponta do cipó de balançar: dá para ver onde agarrar */
+  function vineLoop(x, y) {
+    const n = 8, R = 6.5, cy = y + R;
+    for (let k = 0; k < n; k++) {
+      const a0 = (k / n) * Math.PI * 2, a1 = ((k + 1) / n) * Math.PI * 2;
+      seg(x + Math.sin(a0) * R, cy - Math.cos(a0) * R, x + Math.sin(a1) * R, cy - Math.cos(a1) * R, 5, VINE_INK);
+    }
+    for (let k = 0; k < n; k++) {
+      const a0 = (k / n) * Math.PI * 2, a1 = ((k + 1) / n) * Math.PI * 2;
+      seg(x + Math.sin(a0) * R, cy - Math.cos(a0) * R, x + Math.sin(a1) * R, cy - Math.cos(a1) * R, 3, VINE);
     }
   }
   function drawVines(t, cam) {
@@ -241,19 +268,20 @@
       const held = p.vine && p.vine.v === v, r = held ? p.vine.r : v.len, th = v.th;
       const ex = v.x + Math.sin(th) * r, ey = v.y + Math.cos(th) * r;
       if (!vis(Math.min(v.x, ex) - 40, Math.max(v.x, ex) + 40, cam)) continue;
-      const n = 8, pts = [];
-      for (let i = 0; i <= n; i++) { const u = i / n, bend = Math.sin(u * Math.PI) * (held ? 0 : 6) * Math.sin(t * 1.3 + v.idle); pts.push([v.x + (ex - v.x) * u + bend, v.y + (ey - v.y) * u]); }
-      // nó no galho de cima
-      rect(v.x - 9, v.y - 6, 18, 10, [0.32, 0.2, 0.1, 1], { lit: 0.9 });
+      const n = 10, pts = [];
+      // curva suave: o meio verga para o lado oposto ao balanço (corda com peso), mais quando solto
+      const sway = Math.sin(t * 1.3 + v.idle) * (held ? 0 : 6) - Math.sin(th) * (held ? 4 : 10);
+      for (let i = 0; i <= n; i++) { const u = i / n, bend = Math.sin(u * Math.PI) * sway; pts.push([v.x + (ex - v.x) * u + bend, v.y + (ey - v.y) * u]); }
+      vineLine([[v.x, -40], [v.x, v.y]], t);                // trecho fixo até a copa, acima da tela
       vineLine(pts, t);
-      if (!held && r === v.len) { rect(ex - 5, ey - 3, 10, 8, [0.3, 0.55, 0.2, 1]); glow(ex, ey, 0.3, [0.7, 1, 0.5, 0.18 + 0.1 * Math.sin(t * 3 + v.idle)]); }   // ponta: dica de onde agarrar
+      if (!held && r === v.len) { vineLoop(ex, ey - 2); glow(ex, ey + 6, 0.32, [0.7, 1, 0.5, 0.16 + 0.1 * Math.sin(t * 3 + v.idle)]); }
     }
     for (const r of ropes) {
       if (!vis(r.x - 30, r.x + 30, cam)) continue;
-      const n = Math.max(4, Math.round((r.y1 - r.y0) / 34)), pts = [];
+      const n = Math.max(4, Math.round((r.y1 - r.y0) / 30)), pts = [];
       for (let i = 0; i <= n; i++) { const u = i / n; pts.push([r.x + Math.sin(t * 1.1 + r.sway + u * 2) * 3 * u, r.y0 + (r.y1 - r.y0) * u]); }
-      rect(r.x - 10, r.y0 - 6, 20, 10, [0.32, 0.2, 0.1, 1], { lit: 0.9 });
-      vineLine(pts, t);
+      pts.unshift([r.x, -40]);                               // sobe até a copa, acima da tela
+      vineLine(pts, t, 7);
     }
   }
   const ROPE = [0.72, 0.6, 0.4, 1];
@@ -294,10 +322,10 @@
         const ex = b.x0 + Math.cos(a) * W, ey = b.y + Math.sin(a) * W;
         seg(b.x0 - 10, b.y - H_('prop_tower') + 34, ex, ey, 2, [0.42, 0.42, 0.48, 1]);              // corrente
       } else if (b.type === 'log') {
-        // tronco seco de Blender: em pé na beira, tomba para a direita e vira ponte
+        // árvore do Blender: em pé na beira (copa no alto), o tabefe a derruba para a direita e ela vira ponte
         const a = -Math.PI / 2 * (1 - easeIn(b.anim)), mw = W_('prop_log_mid'), lh = H_('prop_log_mid'), n = Math.max(1, Math.ceil(W / mw));
         for (let k = 0; k < n; k++) sp('prop_log_mid', b.x0 + k * mw, b.y - lh / 2 + 4, { rot: a, px: b.x0, py: b.y + 4 });
-        sp('prop_log_end', b.x0 + n * mw - 2, b.y - lh / 2 + 4, { rot: a, px: b.x0, py: b.y + 4 });
+        sp('prop_log_end', b.x0 + n * mw - 6, b.y - H_('prop_log_end') / 2 + 4, { rot: a, px: b.x0, py: b.y + 4 });   // copa na ponta
         if (!b.down) glow(b.x0 + 6, b.y - 70, 0.6 + 0.1 * Math.sin(t * 4), [1, 0.8, 0.5, 0.16]);       // convida o tabefe
       }
     }

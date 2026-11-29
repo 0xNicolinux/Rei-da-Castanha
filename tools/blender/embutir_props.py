@@ -24,13 +24,18 @@ def save(a, path):
     im.filepath_raw = path; im.file_format = 'PNG'; im.save(); bpy.data.images.remove(im)
 
 
-def pixelize(a):
+# peças repetidas lado a lado: sem contorno nas bordas esquerda/direita, senão aparece emenda entre elas
+TILE = {'prop_log_mid', 'prop_deck', 'prop_plank_1', 'prop_plank_2'}
+
+
+def pixelize(a, tile=False):
     rgb, al = a[..., :3], a[..., 3]
     al = (al > 0.5).astype(np.float32)                                   # alfa binário: borda nítida
     rgb = np.clip((rgb - 0.5) * 1.12 + 0.5, 0, 1)                        # um pouco mais de contraste
     rgb = np.round(rgb * 14) / 14                                        # paleta reduzida por canal
     # contorno: pixel opaco com vizinho transparente escurece em direção à tinta
     pad = np.pad(al, 1)
+    if tile: pad[:, 0] = pad[:, 1]; pad[:, -1] = pad[:, -2]              # borda lateral conta como opaca
     edge = (al > 0) & ((pad[:-2, 1:-1] == 0) | (pad[2:, 1:-1] == 0) | (pad[1:-1, :-2] == 0) | (pad[1:-1, 2:] == 0))
     rgb[edge] = rgb[edge] * 0.35 + INK * 0.65
     out = np.concatenate([rgb, al[..., None]], -1)
@@ -43,7 +48,7 @@ tmp = os.path.join(SRC, '_out'); os.makedirs(tmp, exist_ok=True)
 for f in sorted(os.listdir(SRC)):
     if not f.endswith('.png') or f.endswith('_n.png'): continue
     name = f[:-4]
-    a = pixelize(load(os.path.join(SRC, f)))
+    a = pixelize(load(os.path.join(SRC, f)), name in TILE)
     save(a, os.path.join(tmp, f))
     n = load(os.path.join(SRC, name + '_n.png')); n[..., 3] = a[..., 3]
     save(n, os.path.join(tmp, name + '_n.png'))

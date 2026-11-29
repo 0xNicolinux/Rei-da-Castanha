@@ -5,7 +5,7 @@ render() grava <nome>.png (cor) e <nome>_n.png (normal map no espaço da tela: R
 G = para baixo, B = para quem olha), na resolução exata de pixel art do jogo (1 texel = 2 px de mundo).
 """
 import bpy, math, os
-from mathutils import Vector  # noqa: F401  (reexportado para os scripts)
+from mathutils import Vector
 
 OUT = '/tmp/props'
 U = 0.1          # 1 texel = 0.1 unidade do Blender
@@ -152,3 +152,22 @@ def make_normal_mat():
     em = N.new('ShaderNodeEmission'); out = N.new('ShaderNodeOutputMaterial')
     L.new(comb.outputs['Vector'], em.inputs['Color']); L.new(em.outputs['Emission'], out.inputs['Surface'])
     return m
+
+
+def fit_render(name, tilt=10, pad=2, floor=True):
+    """enquadra a câmera no tamanho do modelo (bbox X×Z, com folga) e renderiza; devolve (w, h) em texels"""
+    xs, zs = [], []
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in bpy.data.objects:
+        if o.type != 'MESH': continue
+        ev = o.evaluated_get(dg)
+        for c in ev.bound_box:
+            w = ev.matrix_world @ Vector(c); xs.append(w.x); zs.append(w.z)
+    x0, x1, z1 = min(xs), max(xs), max(zs)
+    z0 = max(0.0, min(zs)) if floor else min(zs)          # floor: o modelo nasce no chão (z = 0) e nada abaixo dele aparece
+    z1 += (z1 - z0) * math.sin(math.radians(tilt)) * 0.25         # a câmera levemente de cima vê um pouco do topo
+    w = int(math.ceil((x1 - x0) / U)) + pad * 2; h = int(math.ceil((z1 - z0) / U)) + pad
+    render(name, w, h, (x0 + x1) / 2, z0 + h * U / 2 - pad * U * 0.5, tilt=tilt)
+    return w, h
+
+

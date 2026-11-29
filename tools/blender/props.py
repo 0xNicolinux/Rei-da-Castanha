@@ -7,98 +7,131 @@ R = direita, G = para baixo, B = para quem olha), na resolução exata de pixel 
 """
 import bpy, math, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from comum import *  # noqa: F401,F403  cena, materiais, primitivas e render
+from comum import *  # noqa: F401,F403  cena, materiais, primitivas e render (fit_render enquadra sozinho)
 import comum
 
 comum.set_out(sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '/tmp/props')
 # cores em espaço linear (o Blender converte para sRGB): valores baixos = tons ricos, não lavados
-WOOD = (0.34, 0.15, 0.05); WOOD_D = (0.07, 0.03, 0.01)
-ROPE = (0.52, 0.36, 0.14); IRON = (0.06, 0.06, 0.075)
+# Direção de arte: nada de caixa dura. Madeira com quina arredondada, corda enrolada, musgo e folha,
+# chapéu de cogumelo na alavanca (Mario) e silhuetas orgânicas (Silksong). Peças maiores, legíveis no jogo.
+WOOD = (0.42, 0.2, 0.07); WOOD_D = (0.1, 0.045, 0.015)
+ROPE = (0.62, 0.44, 0.18)
+MOSS_D, MOSS_L = (0.03, 0.1, 0.02), (0.16, 0.36, 0.06)
+CAP_RED = (0.62, 0.04, 0.03); CAP_GOLD = (0.9, 0.55, 0.05)
 
-# ------------------------------------------------------------------ tábuas da ponte de corda (16x7)
-for i, (b, d) in enumerate([(WOOD, WOOD_D), ((0.42, 0.2, 0.07), (0.1, 0.045, 0.015))]):
+
+def rope_ring(x, y, z, r, rot=(0, 0, 0), mat=None, minor=0.055):
+    bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=minor, location=(x, y, z), rotation=rot, major_segments=24, minor_segments=8)
+    t = bpy.context.active_object; bpy.ops.object.shade_smooth(); t.data.materials.append(mat or mat_flat('r', ROPE, 0.9)); return t
+
+
+def lump(loc, r, mat, squash=0.8, seed=0, amt=0.25):
+    """bolota orgânica (musgo, folha, pedra): icosfera com relevo de nuvem"""
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=r, location=loc)
+    o = bpy.context.active_object; o.scale = (1, 0.85, squash)
+    tx = bpy.data.textures.new(f'n{seed}', 'CLOUDS'); tx.noise_scale = r * 0.6
+    md = o.modifiers.new('d', 'DISPLACE'); md.texture = tx; md.strength = r * amt; md.mid_level = 0.5
+    o.modifiers.new('s', 'SUBSURF').levels = 1
+    bpy.ops.object.shade_smooth(); o.data.materials.append(mat); return o
+
+
+def leaf_tuft(x, z, r, seed):
+    m = mat_noise('folha', MOSS_D, MOSS_L, 10, 1.0)
+    for k in range(4):
+        a = k * 1.7 + seed
+        lump((x + math.cos(a) * r * 0.5, -0.1, z + abs(math.sin(a)) * r * 0.35), r * (0.55 + 0.1 * (k % 2)), m, 0.75, seed * 10 + k)
+
+
+def mushroom_cap(x, z, r, col):
+    """chapéu de cogumelo com pintas brancas (a maçaneta da alavanca)"""
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=(x, 0, z), segments=24, ring_count=12)
+    c = bpy.context.active_object; c.scale = (1, 1, 0.7); bpy.ops.object.shade_smooth()
+    c.data.materials.append(mat_flat('cap', col, 0.3))
+    white = mat_flat('pinta', (0.95, 0.92, 0.85), 0.4)
+    for a, e in ((0.4, 0.5), (1.6, 0.55), (2.6, 0.45), (-0.6, 0.35)):
+        px, pz = x + math.cos(a) * r * 0.62, z + r * 0.7 * e
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r * 0.2, location=(px, -r * 0.55, pz), segments=10, ring_count=6)
+        d = bpy.context.active_object; d.scale = (1, 0.4, 1); bpy.ops.object.shade_smooth(); d.data.materials.append(white)
+
+
+# ------------------------------------------------------------------ tábuas da ponte de corda (18x9): quina redonda, corda enrolada
+for i, (b, d) in enumerate([(WOOD, WOOD_D), ((0.5, 0.26, 0.09), (0.12, 0.055, 0.02))]):
     reset()
-    wood = mat_wood('w', b, d, scale=14 + i * 5)
-    box('tabua', (1.5, 0.9, 0.36), (0, 0, 0), wood, 0.03)
-    for x in (-0.56, 0.56):
-        cyl('prego', 0.045, 0.05, (x, -0.46, 0.04), (math.radians(90), 0, 0), mat_flat('i', IRON, 0.4, 0.8), 8, 0)
-    # corda amarrada passando por baixo
-    for x in (-0.62, 0.62):
-        box('corda', (0.1, 0.96, 0.42), (x, 0, 0), mat_flat('r', ROPE, 0.9), 0.02)
-    render(f'prop_plank_{i + 1}', 16, 7)
+    wood = mat_wood('w', b, d, scale=12 + i * 5)
+    box('tabua', (1.6, 0.9, 0.42), (0, 0, 0), wood, 0.12)
+    for x in (-0.6, 0.6): rope_ring(x, 0, 0, 0.3, (0, math.radians(90), 0), minor=0.07)
+    render(f'prop_plank_{i + 1}', 18, 9)
 
-# ------------------------------------------------------------------ poste com nó de corda (10x28)
+# ------------------------------------------------------------------ poste de toco (14x32): casca, corda enrolada e tufo de folha no topo
 reset()
-wood = mat_wood('w', WOOD, WOOD_D, scale=10)
-cyl('poste', 0.32, 2.5, (0, 0, 0), (0, 0, 0), wood, 14, 0.04)
-cyl('topo', 0.36, 0.14, (0, 0, 1.27), (0, 0, 0), wood, 14, 0.03)
-rope = mat_flat('r', ROPE, 0.9)
-for z in (0.85, 0.98):
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.34, minor_radius=0.06, location=(0, 0, z))
-    t = bpy.context.active_object; t.data.materials.append(rope)
-render('prop_post', 10, 28, 0, 0)
+bark = mat_wood('w', (0.32, 0.16, 0.06), (0.06, 0.03, 0.01), scale=8)
+o = cyl('toco', 0.42, 2.4, (0, 0, -0.1), (0, 0, 0), bark, 16, 0.08)
+o.modifiers.new('t', 'SIMPLE_DEFORM').deform_method = 'TAPER'; o.modifiers['t'].factor = -0.25
+for z in (0.55, 0.7, 0.85): rope_ring(0, 0, z, 0.42, minor=0.065)
+leaf_tuft(0, 1.25, 0.42, 1)
+fit_render('prop_post', tilt=12, floor=False)
 
-# ------------------------------------------------------------------ deck da ponte levadiça (16x8, emenda lado a lado)
+# ------------------------------------------------------------------ deck da ponte levadiça (18x9): tábuas amarradas com corda
 reset()
-wood = mat_wood('w', (0.3, 0.13, 0.045), (0.06, 0.025, 0.01), scale=16)
-box('deck', (1.6, 1.4, 0.5), (0, 0, 0), wood, 0.03)
-iron = mat_flat('i', IRON, 0.45, 0.85)
-box('cinta', (0.16, 1.44, 0.54), (0.0, 0, 0), iron, 0.01)
-for x in (-0.06, 0.06):
-    cyl('rebite', 0.04, 0.04, (x, -0.73, 0.14), (math.radians(90), 0, 0), iron, 8, 0)
-    cyl('rebite', 0.04, 0.04, (x, -0.73, -0.14), (math.radians(90), 0, 0), iron, 8, 0)
-render('prop_deck', 16, 8)
+wood = mat_wood('w', (0.4, 0.19, 0.07), (0.09, 0.04, 0.015), scale=14)
+for k, x in enumerate((-0.55, 0.0, 0.55)):
+    box('tabua', (0.52, 1.4, 0.5), (x, 0, 0.02 * (k % 2)), wood, 0.1)
+rope_ring(0, -0.55, 0, 0.32, (math.radians(90), 0, 0), minor=0.07)
+render('prop_deck', 18, 9)
 
-# ------------------------------------------------------------------ torre da ponte levadiça com roda (16x46)
+# ------------------------------------------------------------------ torre da ponte levadiça (24x52): tronco grosso com raízes,
+# roda de madeira com raios e um tufo de folhas no alto
 reset()
-wood = mat_wood('w', WOOD, WOOD_D, scale=8)
-box('pe', (0.5, 0.5, 4.2), (0, 0, -0.1), wood, 0.04)
-box('trave', (1.2, 0.4, 0.3), (0.2, 0, 1.85), wood, 0.03)
-iron = mat_flat('i', IRON, 0.4, 0.9)
-cyl('roda', 0.42, 0.16, (0.2, -0.32, 1.3), (math.radians(90), 0, 0), iron, 16, 0.02)
-for k in range(8):
-    a = k * math.pi / 4
-    box('dente', (0.12, 0.14, 0.12), (0.2 + math.cos(a) * 0.48, -0.32, 1.3 + math.sin(a) * 0.48), iron, 0.0)
-cyl('eixo', 0.1, 0.24, (0.2, -0.38, 1.3), (math.radians(90), 0, 0), mat_flat('b', (0.75, 0.45, 0.08), 0.35, 1.0), 10, 0)
-render('prop_tower', 16, 46, 0.15, 0)
+bark = mat_wood('w', (0.3, 0.15, 0.06), (0.06, 0.03, 0.012), scale=6)
+o = cyl('tronco', 0.62, 4.6, (0, 0, 0.1), (0, 0, 0), bark, 18, 0.1)
+o.modifiers.new('t', 'SIMPLE_DEFORM').deform_method = 'TAPER'; o.modifiers['t'].factor = -0.35
+for s_ in (-1, 1): lump((s_ * 0.62, 0.05, -2.0), 0.42, bark, 0.55, 30 + s_, 0.12)     # raízes
+wheel = mat_wood('roda', (0.55, 0.3, 0.1), (0.14, 0.07, 0.02), scale=10)
+rope_ring(0.1, -0.62, 1.3, 0.55, (math.radians(90), 0, 0), wheel, minor=0.1)
+cyl('eixo', 0.14, 0.3, (0.1, -0.7, 1.3), (math.radians(90), 0, 0), mat_flat('b', (0.85, 0.55, 0.12), 0.35, 0.6), 12, 0)
+leaf_tuft(0, 2.65, 0.75, 2)
+fit_render('prop_tower', tilt=12, floor=False)
 
-# ------------------------------------------------------------------ alavanca: base de pedra (18x10) e haste (6x22, desligada/ligada)
+# ------------------------------------------------------------------ alavanca: pedra com musgo (20x12) e haste com chapéu de cogumelo (8x24)
 reset()
-stone = mat_noise('s', (0.08, 0.08, 0.1), (0.3, 0.29, 0.33), 22, 0.8)
-box('base', (1.6, 0.9, 0.7), (0, 0, 0), stone, 0.08)
-box('fenda', (0.9, 0.2, 0.08), (0, -0.1, 0.36), mat_flat('d', (0.08, 0.07, 0.09), 0.9), 0.0)
-render('prop_lever_base', 18, 10)
-for state, col in (('off', (0.75, 0.06, 0.03)), ('on', (0.1, 0.6, 0.06))):
+stone = mat_noise('s', (0.1, 0.1, 0.12), (0.38, 0.36, 0.4), 18, 0.9)
+lump((0, 0, 0), 0.85, stone, 0.6, 3, 0.18)
+lump((0, -0.05, 0.38), 0.6, mat_noise('m', MOSS_D, MOSS_L, 12, 0.9), 0.35, 4, 0.3)
+fit_render('prop_lever_base', tilt=12, floor=False)
+for state, col in (('off', CAP_RED), ('on', CAP_GOLD)):
     reset()
     wood = mat_wood('w', WOOD, WOOD_D, scale=12)
-    cyl('haste', 0.1, 1.7, (0, 0, -0.15), (0, 0, 0), wood, 10, 0.02)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.26, location=(0, 0, 0.8), segments=16, ring_count=10)
-    s = bpy.context.active_object; bpy.ops.object.shade_smooth(); s.data.materials.append(mat_flat('k', col, 0.25))
-    render(f'prop_lever_{state}', 6, 22)
+    cyl('haste', 0.13, 1.6, (0, 0, -0.2), (0, 0, 0), wood, 12, 0.03)
+    mushroom_cap(0, 0.72, 0.46, col)
+    fit_render(f'prop_lever_{state}', tilt=12, pad=1, floor=False)
 
-# ------------------------------------------------------------------ tronco seco: meio (16x13, emenda) e ponta cortada (9x13)
+# ------------------------------------------------------------------ árvore que vira ponte: tronco (16x15, emenda) com musgo e copa na ponta (30x30)
 reset()
-bark = mat_wood('b', (0.2, 0.1, 0.04), (0.035, 0.015, 0.006), scale=7, along_x=True)
-cyl('tronco', 0.6, 1.62, (0, 0, 0), (0, math.radians(90), 0), bark, 24, 0)
-render('prop_log_mid', 16, 13, 0, 0, tilt=6)
+bark = mat_wood('b', (0.3, 0.15, 0.055), (0.05, 0.022, 0.008), scale=6, along_x=True)
+cyl('tronco', 0.66, 1.62, (0, 0, 0), (0, math.radians(90), 0), bark, 24, 0)
+moss = mat_noise('m', MOSS_D, MOSS_L, 12, 0.9)
+for k, x in enumerate((-0.45, 0.35)): lump((x, -0.2, 0.55), 0.32, moss, 0.4, 20 + k, 0.3)
+lump((0.1, -0.62, -0.05), 0.16, bark, 0.8, 25, 0.1)                                     # nó na casca
+render('prop_log_mid', 16, 15, 0, 0, tilt=6)
 reset()
-bark = mat_wood('b', (0.2, 0.1, 0.04), (0.035, 0.015, 0.006), scale=7, along_x=True)
-o = cyl('tronco', 0.6, 0.9, (-0.4, 0, 0), (0, math.radians(90), 0), bark, 24, 0)
-o.data.materials.append(mat_rings('rings'))
-# a tampa da ponta (+X) leva os anéis
-for p in o.data.polygons:
-    if p.normal.x > 0.9: p.material_index = 1
-render('prop_log_end', 9, 13, -0.4 + 0.45 - 0.45, 0, tilt=6)
+leaf = mat_noise('copa', MOSS_D, (0.2, 0.42, 0.08), 9, 1.0)
+for k, (x, z, r) in enumerate(((0.3, 0.0, 1.5), (1.3, 0.8, 1.05), (1.35, -0.75, 1.0), (0.1, 1.25, 0.95), (0.0, -1.2, 0.9), (2.0, 0.0, 0.9), (0.9, 1.6, 0.7))):
+    lump((x, 0.1 * (k % 2), z), r, leaf, 0.85, 40 + k, 0.3)                              # copa grande: a árvore lê como árvore
+bark = mat_wood('b', (0.3, 0.15, 0.055), (0.05, 0.022, 0.008), scale=6, along_x=True)
+cyl('ponta', 0.55, 1.2, (-1.1, 0, 0), (0, math.radians(90), 0), bark, 20, 0)
+fit_render('prop_log_end', tilt=6, floor=False)
 
-# ------------------------------------------------------------------ jangada: troncos amarrados (16x9, emenda)
+# ------------------------------------------------------------------ jangada (48x14): toras com a ponta (anéis) para a câmera, cinta de corda
 reset()
-bark = mat_wood('b', (0.32, 0.15, 0.05), (0.06, 0.025, 0.008), scale=9, along_x=True)
-for k, (y, z) in enumerate(((-0.3, 0.05), (0.3, -0.05))):
-    cyl('tora', 0.34, 1.62, (0, y, z), (0, math.radians(90), 0), bark, 16, 0)
-rope = mat_flat('r', ROPE, 0.9)
-for x in (-0.45, 0.45):
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.4, minor_radius=0.05, location=(x, -0.3, 0.05), rotation=(0, math.radians(90), 0))
-    t = bpy.context.active_object; t.data.materials.append(rope)
-render('prop_raft', 16, 9)
+bark = mat_wood('b', (0.36, 0.17, 0.06), (0.07, 0.03, 0.01), scale=8)
+rings = mat_rings('aneis')
+for k in range(6):
+    x = -2.0 + k * 0.8
+    o = cyl('tora', 0.4 + 0.03 * (k % 2), 1.2, (x, 0.2, 0.03 * ((k * 7) % 3)), (math.radians(90), 0, 0), bark, 18, 0.03)
+    o.data.materials.append(rings)
+    for p in o.data.polygons:
+        if p.normal.z < -0.9 or p.normal.y < -0.9: p.material_index = 1      # face voltada para a câmera = anéis
+box('cinta', (4.6, 0.12, 0.16), (0, -0.44, 0.0), mat_flat('r', ROPE, 0.9), 0.04)
+render('prop_raft', 48, 14)
 
 print('OK props ->', comum.OUT)

@@ -11,7 +11,7 @@ esquerda, a mesma das fases. A cor é neutra/clara: o jogo tinge com a luz de ca
 import bpy, math, random, sys, os
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from comum import reset, mat_noise, mat_wood, render, U  # noqa: E402
+from comum import reset, mat_noise, mat_wood, render, fit_render, U  # noqa: E402
 import comum  # noqa: E402
 
 comum.set_out(sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '/tmp/cenario')
@@ -55,22 +55,6 @@ def trunk(base, top, r0, r1, mat, verts=14):
     o.modifiers.new('bv', 'BEVEL').width = r1 * 0.3
     bpy.ops.object.shade_smooth(); o.data.materials.append(mat)
     return o
-
-
-def fit_render(name, tilt=10, pad=2):
-    """enquadra a câmera no tamanho do modelo (bbox X×Z) e renderiza com a base no chão"""
-    xs, zs = [], []
-    dg = bpy.context.evaluated_depsgraph_get()
-    for o in bpy.data.objects:
-        if o.type != 'MESH': continue
-        ev = o.evaluated_get(dg)
-        for c in ev.bound_box:
-            w = ev.matrix_world @ Vector(c); xs.append(w.x); zs.append(w.z)
-    x0, x1, z0, z1 = min(xs), max(xs), max(0.0, min(zs)), max(zs)
-    z1 += (z1 - z0) * math.sin(math.radians(tilt)) * 0.25         # a câmera levemente de cima vê um pouco do topo
-    w = int(math.ceil((x1 - x0) / U)) + pad * 2; h = int(math.ceil((z1 - z0) / U)) + pad
-    render(name, w, h, (x0 + x1) / 2, z0 + h * U / 2 - pad * U * 0.5, tilt=tilt)
-    return w, h
 
 
 def cluster(cx, cz, R, mat, n, seed, squash=0.85, small=(0.3, 0.45), y=0.0):

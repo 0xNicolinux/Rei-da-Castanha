@@ -210,7 +210,7 @@
     const cage2 = { x: X(c6 + 7) + 16, foot: B.top(c6 + 7) };
     // ---- fuga
     const c7 = B.run(12, 12); B.line(X(c7 + 2), 360, 5, 40);
-    const g3 = B.gap(7); B.bridge('rope', X(g3), X(g3 + 7), 384); B.line(X(g3) + 20, 360, 6, 36);
+    const g3 = B.gap(7); B.bridge('log', X(g3), X(g3 + 7), 384); B.line(X(g3) + 20, 330, 6, 36);   // na fuga: derrube a árvore no tapa
     const c8 = B.run(8, 12); B.enemy('wasp', c8 + 1, c8 + 6);
     const p2 = B.pool(6, 12, 3); B.line(X(p2 + 1), 372, 4, 36);
     const c9 = B.run(12, 12);                                         // reta da fuga: galhos que racham por cima
