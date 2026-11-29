@@ -35,6 +35,15 @@
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   window.addEventListener('blur', () => { keys.clear(); if (G.state === 'playing') togglePause(); });
+  const touchResets = [];                      // um por botão de toque: solta a tecla E esquece o dedo (pid), senão o botão não responde mais
+  const releaseTouchButtons = () => touchResets.forEach((f) => f());
+  // trocar de aba/app no celular nem sempre dispara 'blur': solta as teclas e pausa também ao esconder a página
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    keys.clear();
+    releaseTouchButtons();
+    if (G.state === 'playing') togglePause();
+  });
   window.addEventListener('mousemove', (e) => { G.mouseX = e.clientX / innerWidth; });
   window.addEventListener('pointerdown', () => document.body.classList.remove('kbd-nav'));
   // celular em retrato: o aviso "gire o aparelho" cobre o jogo, então pausa em vez de deixar rodando por baixo
@@ -84,12 +93,13 @@
       keys.add(code); if (code === 'Space') player.buf = PH.BUFFER; if (code === 'KeyJ' && G.state === 'playing') player.atkBuf = ATK.BUF; b.classList.add('down');
     };
     const up = (e) => { if (e && e.pointerId !== undefined && e.pointerId !== pid) return; pid = null; keys.delete(code); b.classList.remove('down'); };
+    touchResets.push(() => { pid = null; keys.delete(code); b.classList.remove('down'); });
     b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
     // segurar o dedo não pode virar seleção de texto / menu de copiar e colar / arrastar
     ['contextmenu', 'selectstart', 'dragstart'].forEach((ev) => b.addEventListener(ev, (e) => e.preventDefault()));
     b.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
   });
-  window.addEventListener('blur', () => document.querySelectorAll('.touch-btn.down').forEach((b) => { keys.delete(b.dataset.key); b.classList.remove('down'); }));
+  window.addEventListener('blur', releaseTouchButtons);
 
   $('btn-play').addEventListener('click', () => beginRun(0));
   $('btn-resume').addEventListener('click', togglePause);

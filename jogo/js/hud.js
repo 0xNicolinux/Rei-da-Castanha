@@ -377,7 +377,9 @@
     zone.addEventListener('pointermove', (e) => { if (e.pointerId === pid) { e.preventDefault(); move(e); } });
     const end = (e) => { if (e.pointerId !== pid) return; pid = null; clearKeys(); rest(); };
     zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end); zone.addEventListener('lostpointercapture', end);
-    window.addEventListener('blur', () => { pid = null; clearKeys(); rest(); });
+    const dropFinger = () => { pid = null; clearKeys(); rest(); };
+    window.addEventListener('blur', dropFinger);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) dropFinger(); });
   })();
 
   /* altura visível real (visualViewport acompanha a barra do Safari subindo/descendo) e bloqueio de zoom por gesto */
