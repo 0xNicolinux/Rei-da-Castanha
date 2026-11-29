@@ -12,3 +12,6 @@ production/session-state/
 # === Node (lint) ===
 node_modules/
 __pycache__/
+
+# === prints de verificação (ficam fora do repositório) ===
+production/qa/evidence/*.png
