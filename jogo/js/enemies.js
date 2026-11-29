@@ -322,7 +322,7 @@
 
   /* ---------------------------------------------------------------- CHEFE: Barão Urso, o ladrão das castanhas */
   const BOSS_HP = 12;
-  let boss = null, bar = null, barFill = null, barPips = null;
+  let boss = null, bar = null, barFill = null;
   const clamp2 = (e) => { e.x = clamp(e.x, e.left - e.w / 2, e.right - e.w / 2); };
 
   function ensureBar() {
@@ -482,10 +482,10 @@
       e.lastStun = e.stun;
     },
     draw(e, t) {
-      const cx = e.x + e.w / 2, fy = e.floorY + 2;
+      const cx = e.x + e.w / 2;
       if (!onScreen(cx, 200)) return;
       shadow(cx, e.y + e.h, 52, 0.4);
-      let name, ox = 0, col = null, sx = 1, sy = 1, lift = 0;
+      let name, ox = 0, col = null, sx = 1, sy = 1;
       const fr = (n, rate) => 1 + (Math.floor(t * rate) % n);
       if (e.stun > 0 && e.st !== 'sleep') name = e.st === 'bonk' ? 'boss_tired_1' : 'boss_hurt_' + fr(2, 10);
       else switch (e.st) {
@@ -593,7 +593,7 @@
     P.length = 0; boss = null; updateBar();
     try { diversify(lv); } catch (err) { console.error('[enemies] diversify', err); }
     if (lv.index === 4 && !RC.missions) {                                // sem módulo de missões: o chefe fica na arena antes do caminhão
-      const b = spawnBoss(lv.goal.x - 760);
+      spawnBoss(lv.goal.x - 760);
       G.finishBlock = () => (boss && !boss.dead ? 'Derrote o Barão Urso para pegar as castanhas de volta!' : null);
     }
   });

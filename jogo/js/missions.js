@@ -100,11 +100,6 @@
       if (--dlgDepth <= 0) { dlgDepth = 0; g.G.dialogue = false; g.player.atkBuf = 0; g.player.buf = 0; }
     }
   }
-  function cheer(text) {
-    const g = api();
-    if (RC.hud && typeof RC.hud.complete === 'function') RC.hud.complete(text); else g.toast(text, 2200);
-    g.jingle('checkpoint');
-  }
 
   function cheer(text) {
     const g = api();
@@ -130,25 +125,6 @@
 
 
   /* ------------------------------------------------------------ posicionamento */
-  /* Âncoras alcançáveis: castanhas normais do próprio nível (o gerador já garante que dá pra pegá-las). */
-  function anchors(n, lv, used) {
-    const g = api(), lo = Math.max(900, lv.start.x + 700), hi = lv.goal.x - 650;
-    const cand = lv.nuts.filter((c) => !c.opt && !c.golden && c.x > lo && c.x < hi && g.surfaceBelow(c.x, c.y - 20) - c.y < 150);
-    const out = [];
-    for (let i = 0; i < n; i++) {
-      const cx = lo + (hi - lo) * (i + 0.5) / n, half = (hi - lo) / n / 2;
-      let best = null;
-      for (const c of cand) if (!out.includes(c) && Math.abs(c.x - cx) < half && (!best || Math.abs(c.x - cx) < Math.abs(best.x - cx))) best = c;
-      if (best) { out.push(best); continue; }
-      let x = Math.round(cx / 32) * 32, k = 0;                              // alternativa: chão firme sem buracos por perto
-      const solid = (xx) => g.groundTop(Math.floor(xx / 32)) < 1e8;
-      while (k < 40 && !(solid(x - 32) && solid(x) && solid(x + 32))) { k++; x += (k % 2 ? 1 : -1) * k * 32; }
-      out.push({ x, y: g.groundTop(Math.floor(x / 32)) - 24, fake: true });
-    }
-    return out;
-  }
-
-  /* ------------------------------------------------------------ sprites com alternativas */
   function npcRect(name, t) {
     const rc = api().rects, frames = [];
     for (let i = 1; i < 12; i++) if (rc[`${name}_${i}`]) frames.push(`${name}_${i}`); else if (i > 1) break;
@@ -184,28 +160,12 @@
     while (k < 60 && !(solid(x - 32) && solid(x) && solid(x + 32))) { k++; x += (k % 2 ? 1 : -1) * k * 32; }
     return x;
   };
-  /* trecho plano largo para laje/arena, longe de lampiões e do início/chegada */
-  function findFlat(lv, minCols, f0, f1, avoidProps) {
-    const lo = Math.max(900, lv.start.x + 700), hi = lv.goal.x - 700, tgt = lo + (hi - lo) * (f0 + f1) / 2;
-    let best = null;
-    for (let c = 0; c < lv.cols;) {
-      if (lv.ground[c] < 0) { c++; continue; }
-      let e = c; while (e + 1 < lv.cols && lv.ground[e + 1] === lv.ground[c]) e++;
-      const x0 = (c + 4) * 32, x1 = (e - 3) * 32;
-      if (x1 - x0 >= minCols * 32 && x0 > lo && x1 < hi && !lv.checkpoints.some((k) => k.x > x0 - 100 && k.x < x1 + 100)
-        && !(avoidProps && (lv.props || []).some((p) => p.x > x0 - 60 && p.x < x1 + 60))) {
-        const d = Math.abs((x0 + x1) / 2 - tgt); if (!best || d < best.d) best = { x0, x1, y: lv.ground[c] * 32, d };
-      }
-      c = e + 1;
-    }
-    return best;
-  }
   const ITEM_NAMES = ['item_corda', 'item_palheta', 'item_amp', 'item_chave', 'item_panfleto', 'item_saco'];
   const need = (n) => { const r = api().rects; if (!r[n]) { console.error('[missions] sprite ausente no atlas: ' + n); return null; } return r[n]; };
 
   /* ------------------------------------------------------------ definição das missões */
   function newMission(s, lv) {
-    const g = api(), mi = lv.mission || {};
+    const mi = lv.mission || {};
     const m = { s, lv, done: false, doneText: '', items: [], cur: () => 0, max: 1, text: () => '', nHurt: 0, gold: 0, t0: 0 };
     if (s === 0) {                                              // pega o urso do saco: ele espera em 3 pontos fixos
       const pts = mi.runner;
@@ -510,7 +470,7 @@
     const g = api(); if (!g || !M || !g.rects || g.G.state === 'title') return;
     if (M.s === 3) {
       for (const l of M.lamps) if (l.lit && l.x > cam - 140 && l.x < cam + g.WW + 140) glow(l.x, l.y - 70, 2.6, [1, 0.62, 0.3, 0.42 + 0.1 * Math.sin(t * 5 + l.x)]);
-      const T = M.truck, r = g.rects.glow;
+      const T = M.truck;
       if (T && T.x > cam - 200 && T.x < cam + g.WW + 200) { glow(T.x + 215 * 1.3 * 0.95, T.y - 38, 1.6, [1, 0.92, 0.6, T.moving ? 0.4 : 0.15]); }
     }
     if (M.s === 2 && M.chase) { const x = M.chase.x; glow(x - 60, M.lv.goal.y - 60, 5, [0.1, 0.02, 0.18, 0.55]); }

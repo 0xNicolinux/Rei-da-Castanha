@@ -92,11 +92,6 @@
   function show(el, on) { el.classList.toggle('visible', !!on); syncFocus(); }
   function showHud(on) { ui.hud.classList.toggle('visible', on); syncFocus(); }
   function hideAll() { [ui.title, ui.card, ui.pause, ui.done, ui.over, ui.win].forEach((e) => show(e, false)); }
-  function hashSeed(s) {
-    if (/^\d+$/.test(s)) return parseInt(s, 10) >>> 0;
-    let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return h >>> 0;
-  }
   function renderHearts() {
     let h = '';
     for (let i = 0; i < G.maxHearts; i++) h += `<i class="heart ${i < G.hearts ? 'on' : ''} ${i >= 3 ? 'bonus' : ''}"></i>`;
@@ -213,7 +208,6 @@
       if (e.air) { e.vy += 1500 * dt; e.y += e.vy * dt; if (e.y >= e.floorY - e.h) { e.y = e.floorY - e.h; e.air = false; e.vy = 0; } }
       return;
     }
-    const cx = e.x + e.w / 2;
     if (e.type === 'hopper') {
       e.hopT -= dt;
       if (!e.air && e.hopT <= 0) { e.air = true; e.vy = -430; e.hopT = 1.1 + Math.random() * 1.1; }
@@ -401,7 +395,6 @@
     }
 
     // eixo X
-    const prevX = player.x;
     let nx = player.x + player.vx * dt;
     nx = clamp(nx, 0, lv.width - player.w);
     // limite do caminhão enquanto faltam castanhas
@@ -745,7 +738,6 @@
     const g = G.lv.goal;
     if (g.x > cam - 300 && g.x < cam + WW + 300) cand.push({ x: g.x + 150, y: g.y - 36, z: 50, r: 320, c: [1, 0.95, 0.7], k: 1.1 + 0.8 * lk, d: Math.abs(g.x - pcx) - 500 });
     for (const f of G.flies) { const fx = flyPos(f); if (fx.x > cam - 100 && fx.x < cam + WW + 100) cand.push({ x: fx.x, y: fx.y, z: 40, r: 150, c: LIGHT.green, k: 0.45 * (0.6 + 0.4 * Math.sin(G.time * 3 + f.ph)), d: Math.abs(fx.x - pcx) }); }
-    let near = 0;
     for (const n of G.nuts) {
       if (n.taken || n.x < cam - 40 || n.x > cam + WW + 40) continue;
       cand.push({ x: n.x, y: n.y, z: 44, r: 110, c: LIGHT.warm, k: (n.golden ? 0.6 : 0.22) * (0.6 + lk * 0.3), d: Math.abs(n.x - pcx) + 120 });
@@ -868,7 +860,7 @@
     if (player.dead && G.state === 'over') return;
     const set = atlas.set, rc = rects, A = RC.PLAYER_ANCHORS;
     if (!A.glide) { A.glide = RC.GLIDE_ANCHORS || [[45, 30, 0, 'head']]; A.pound = [[43, 27, 0, 'ball']]; }
-    let anim, n, rate, fy = 47, ax = 40, ay = 47, cidx;
+    let anim, n, rate, ax = 40, ay = 47;
     let lineRot = 0;
     if (player.hurtT > 0) { anim = 'hurt'; n = 2; rate = 8; ax = 40; ay = 44; }
     else if (player.vine) { anim = 'jump'; n = 1; rate = 1; ax = 43; ay = 36; lineRot = -player.vine.th * 0.85; }        // pendurado, inclinado com o cipó
@@ -1128,7 +1120,7 @@
   }
 
   /* ---------------------------------------------------------------- loop */
-  let last = performance.now(), accFps = 0, nFps = 0, slowT = 0;
+  let last = performance.now(), accFps = 0, nFps = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     let dt = Math.min(0.05, (now - last) / 1000); last = now;

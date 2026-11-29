@@ -256,7 +256,7 @@
       vineLine(pts, t);
     }
   }
-  const WOOD = [0.55, 0.36, 0.2, 1], WOOD_D = [0.36, 0.22, 0.12, 1], ROPE = [0.72, 0.6, 0.4, 1];
+  const ROPE = [0.72, 0.6, 0.4, 1];
   /* sprites modelados no Blender (js/sprites-props.js, 1 texel = 2 px). sp(): desenha com rotação em torno de (px, py) do mundo */
   function sp(name, x, y, o) {
     const g = A(), r = g.rects[name]; if (!r) return null;

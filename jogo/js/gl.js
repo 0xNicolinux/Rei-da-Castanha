@@ -401,7 +401,6 @@ void main(){
     const lights = [];
     let curSet = null, curBlend = 'alpha';
     let camX = 0, camY = 0, time = 0;
-    let viewBound = false;
 
     let curRim = 0;
     function setRim(v) { if (v === curRim) return; flush(); curRim = v; }

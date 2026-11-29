@@ -13,7 +13,7 @@
   'use strict';
   const RC = root.RC = root.RC || {};
   const T = 32;
-  const PHYS = RC.PHYS = {
+  RC.PHYS = {
     GRAV: 1500, FALL_MULT: 1.35, JUMP_V: 600, CUT_V: 230, MAXFALL: 840,
     RUN: 270, ACC_G: 2500, ACC_A: 1650, FRIC_G: 2800, FRIC_A: 600,
     COYOTE: 0.1, BUFFER: 0.13, STOMP_V: 470, W: 26, H: 38
@@ -140,7 +140,7 @@
     const c1 = B.run(12, 12); B.enemy('wasp', c1 + 3, c1 + 9); B.line(X(c1 + 2), 360, 5, 40);
     B.gap(4); B.arc(X(28), 360, X(32), 360, 3, 40);
     const c2 = B.run(12, 12); B.enemy('toad', c2 + 6, c2 + 6); B.crate(c2 + 2);
-    const c3 = B.run(28, 11);                                         // 44..71 chão sob a copa
+    B.run(28, 11);                                               // 44..71 chão sob a copa
     B.rope(X(50) + 16, 150, 312);
     B.plat(X(51) + 8, 210, 5 * T); B.line(X(52), 186, 3, 32);
     B.vine(X(60) + 16, 40, 150);                                      // balanço entre as copas

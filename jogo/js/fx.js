@@ -10,8 +10,8 @@
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
   let F = [];                       // partículas próprias
-  let wasGround = true, lastVy = 0, lastFace = 1;
-  let lastAtkId = 0, lastCombo = 0;
+  let wasGround = true, lastVy = 0;
+  let lastAtkId = 0;
   let confetti = false, confT = 0;
   let wx = 0;                       // tempo de vento
   const MAXP = [900, 650, 420, 260];
@@ -117,7 +117,7 @@
     if (!p.grounded && wasGround && p.vy < -100) {
       for (let i = 0; i < cnt(4); i++) P('puff', cx + rnd(-8, 8), feet - 2, { vx: rnd(-50, 50), vy: rnd(-25, -5), drag: 2, life: 0.35, size: 1.1, col: [0.85, 0.76, 0.62] });
     }
-    wasGround = p.grounded; lastVy = p.vy; if (p.facing) lastFace = p.facing;
+    wasGround = p.grounded; lastVy = p.vy;
 
     if (p.atk > 0 && p.atkId !== lastAtkId) {
       lastAtkId = p.atkId;

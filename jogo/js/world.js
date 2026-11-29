@@ -255,13 +255,6 @@
     return res;
   }
 
-  function canopyBlob(ctx, x, y, rad, L, hi) {
-    wrap(ctx, x, rad, (xx) => {
-      const gr = ctx.createRadialGradient(xx - rad * 0.3, y - rad * 0.38, rad * 0.1, xx, y, rad);
-      gr.addColorStop(0, g(hi)); gr.addColorStop(0.55, g(L)); gr.addColorStop(1, g(L * 0.62));
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(xx, y, rad, 0, Math.PI * 2); ctx.fill();
-    });
-  }
   /* Tufo de folhas irregular (couve-flor): base escura + lóbulos iluminados no canto da luz. */
   function leafClump(ctx, rnd, x, y, rad, L, hi) {
     wrap(ctx, x, rad * 1.6, (xx) => {

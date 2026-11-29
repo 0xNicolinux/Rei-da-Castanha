@@ -6,7 +6,7 @@
   'use strict';
   const RC = window.RC, EV = RC.events;
   const CW = 20, CH = 40, CS = 1.25;        // caixote: corpo 40x40, sprite 36 texels a 1.25x (corpo = hitbox)
-  let props = [], lanterns = [], prev = { vy: 0, g: false }, stageT = 0;
+  let props = [], lanterns = [], prev = { vy: 0, g: false };
 
   const G = () => RC.game.G;
   const rect = (n) => RC.game.rects && RC.game.rects[n];

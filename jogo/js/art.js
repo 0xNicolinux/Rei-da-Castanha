@@ -3,10 +3,10 @@
 (function () {
   'use strict';
   const RC = window.RC;
-  const { clamp, lerp } = RC;
+  const { clamp } = RC;
 
   /* ======================= HUMORES (hora do dia por fase) ======================= */
-  const lin = RC.hexLin, hex = RC.hex;
+  const lin = RC.hexLin;
   function mood(o) {
     const m = Object.assign({}, o);
     m.skyTop = lin(o.sky[0]); m.skyMid = lin(o.sky[1]); m.skyLow = lin(o.sky[2]);
@@ -413,7 +413,6 @@
     x.putImageData(id, 0, 0);
     return c;
   }
-  const flipV = (c) => { const o = cv(c.width, c.height), x = o.getContext('2d'); x.translate(0, c.height); x.scale(1, -1); x.drawImage(c, 0, 0); return o; };
 
   /* transformação de pose: achata/estica a partir do chão, inclina e levanta */
   function rig(T, ground, p) {
@@ -662,7 +661,7 @@
 
   /* ---- esquilas roqueiras (irmãs): 56x64 ---- */
   function makeSister(which, ph, talk) {
-    const T = toolkit(58, 66), W = T.ell, G = 64;
+    const T = toolkit(58, 66), W = T.ell;
     const s1 = which === 1;
     const fur = ramp(s1 ? '#c0642e' : '#b9ad9e'), cream = ramp(s1 ? '#f4dcb6' : '#f6eddc'), leather = ramp(s1 ? '#2e2a3a' : '#243a44');
     const accent = s1 ? '#e0307a' : '#2fc7b8', accent2 = s1 ? '#ff8ab8' : '#8ff0e0';
@@ -991,14 +990,6 @@
   /* ======================= CARREGAMENTO + ATLAS ======================= */
 
   /* ---------- planar (glide) e mergulho (pancada): derivados dos quadros de corrida/bola ---------- */
-  function palOf(src) {
-    const d = src.getContext('2d').getImageData(0, 0, src.width, src.height).data, m = {};
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; m[k] = (m[k] || 0) + 1; }
-    const lum = (k) => ((k >> 16) & 255) * 0.3 + ((k >> 8) & 255) * 0.59 + (k & 255) * 0.11;
-    const top = Object.keys(m).map(Number).sort((a, b) => m[b] - m[a]).slice(0, 7).sort((a, b) => lum(a) - lum(b));
-    const hex = (k) => '#' + k.toString(16).padStart(6, '0');
-    return top.map(hex);
-  }
   /* planar: o esquilo do quadro "idle" girado para deitar de barriga para baixo; a cauda felpuda fica arqueada
      para cima como um pára-quedas, ainda presa ao corpo. 4 quadros com giro, esticada de membros e bater de cauda. */
   function makeGlideFrames(idle) {
