@@ -303,11 +303,12 @@
     }
     for (const L of levers) {
       if (!vis(L.x - 30, L.x + 30, cam)) continue;
+      const ly = L.y + 5;                                   // o sprite tem 1 texel vazio embaixo e a borda da plataforma é desenhada abaixo do topo físico: sem isso a base flutua
       const bw = W_('prop_lever_base'), bh = H_('prop_lever_base'), sn = L.on ? 'prop_lever_on' : 'prop_lever_off', sw = W_(sn), sh = H_(sn);
       const k = Math.min(1, L.t * 6), a = L.on ? -0.7 + 1.4 * easeOut(k) : -0.7 + Math.sin(t * 3) * 0.05;
-      sp(sn, L.x - sw / 2, L.y - bh + 6 - sh, { rot: a, px: L.x, py: L.y - bh + 6 });
-      sp('prop_lever_base', L.x - bw / 2, L.y - bh);
-      if (!L.on) glow(L.x, L.y - bh - sh + 8, 0.55 + 0.08 * Math.sin(t * 5), [1, 0.45, 0.3, 0.22]);
+      sp(sn, L.x - sw / 2, ly - bh + 6 - sh, { rot: a, px: L.x, py: ly - bh + 6 });
+      sp('prop_lever_base', L.x - bw / 2, ly - bh);
+      if (!L.on) glow(L.x, ly - bh - sh + 8, 0.55 + 0.08 * Math.sin(t * 5), [1, 0.45, 0.3, 0.22]);
     }
     for (const r of rafts) {
       const x = r.plat.x, y = r.plat.y, rw = W_('prop_raft');
