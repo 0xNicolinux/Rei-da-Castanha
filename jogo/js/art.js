@@ -144,7 +144,7 @@
         const W = ims[0].width, H = ims[0].height;
         let x0 = W, y0 = H, x1 = -1, y1 = -1;
         for (const im of ims) {
-          const c = cv(W, H), x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, W, H).data;
+          const c = cv(W, H), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, W, H).data;
           for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) if (d[(y * W + xx) * 4 + 3] > 20) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
         }
         const w = x1 - x0 + 1, h = y1 - y0 + 1;
@@ -199,7 +199,7 @@
           2: { hue: -8, sat: 0.38, lit: 0.98, acc: '#3fd6e0', accD: '#1b7f8a', kind: 'bandana' }    // Noz: pelo cinza-castanho, bandana ciano
         };
         const recolor = (src, k, f, anchors) => {
-          const c = cv(src.width, src.height), x = c.getContext('2d'); x.drawImage(src, 0, 0);
+          const c = cv(src.width, src.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0);
           const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
           for (let p = 0; p < d.length; p += 4) {
             if (d[p + 3] < 20) continue;

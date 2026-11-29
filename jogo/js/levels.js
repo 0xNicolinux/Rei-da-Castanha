@@ -101,8 +101,8 @@
     B.enemy('ant', 31, 38);
     const p1 = B.pool(12, 11, 3);                                    // lago raso: nadar e mergulhar
     B.line(X(p1 + 2), 338, 8, 34); B.line(X(p1 + 3), 430, 6, 34);
-    B.run(12, 11); B.blocks(54, 3, 1);                               // 52..63: capanga 1, com blocos (dourada no meio)
-    B.run(12, 12); B.cp(69);                                          // 64..75
+    B.run(12, 11); B.blocks(52, 2, 1);                               // 52..63: blocos antes do ponto onde o urso espera (col 58)
+    B.run(12, 12); B.cp(69); B.line(X(64) + 16, 360, 3, 36); B.blocks(71, 2, 0);   // 64..75 respiro com recompensa antes da ponte
     const g1 = B.gap(7);                                              // 76..82 ponte de corda
     B.bridge('rope', X(g1), X(g1 + 7), 384); B.line(X(g1) + 24, 360, 6, 36);
     const c2 = B.run(14, 12);                                         // 83..96
@@ -195,7 +195,7 @@
     B.arc(X(g1) - 10, 340, X(g1 + 10), 330, 6, 60);
     const c2 = B.run(14, 12); B.line(X(c2 + 2), 360, 4, 36);          // 47..60 gaiola da Mel
     const cage1 = { x: X(c2 + 8) + 16, foot: B.top(c2 + 8) };
-    const c3 = B.run(12, 11);                                         // 61..72
+    const c3 = B.run(12, 11); B.line(X(c3 + 1), 328, 5, 36);          // 61..72
     B.rope(X(c3 + 9) + 16, 150, 312);
     B.plat(X(c3 + 10) + 8, 200, 5 * T); B.line(X(c3 + 11), 176, 3, 32, { opt: true });
     B.vine(X(c3 + 18) + 16, 30, 170);
@@ -207,7 +207,7 @@
     B.vine(X(g2 + 3) + 16, 90, 210); B.vine(X(g2 + 9) + 16, 90, 210);
     B.arc(X(g2) - 10, 320, X(g2 + 14), 340, 9, 70);
     B.secret(X(g2 + 12), 130, 'topo do balanço');
-    const c6 = B.run(14, 12); B.cp(c6 + 2);                           // 111..124 gaiola da Noz (lampião antes dela)
+    const c6 = B.run(14, 12); B.cp(c6 + 2); B.line(X(c6 + 9) + 16, 360, 4, 36);   // 111..124 gaiola da Noz (lampião antes dela)
     const cage2 = { x: X(c6 + 7) + 16, foot: B.top(c6 + 7) };
     // ---- fuga
     const c7 = B.run(12, 12); B.line(X(c7 + 2), 360, 5, 40);
