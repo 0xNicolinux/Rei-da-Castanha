@@ -96,27 +96,28 @@
     const B = builder(0), X = B.X, lv = B.lv;
     B.run(18, 13); B.line(X(6), 392, 8, 40); B.blocks(9, 3, 2);         // 1º contato: cabeçada nos blocos
     B.run(10, 12); B.crate(23); B.arc(X(16), 392, X(19), 360, 3, 30);
-    B.run(12, 11); B.arc(X(26), 360, X(29), 328, 3, 30);
+    B.run(12, 11); B.arc(X(26), 360, X(29), 328, 3, 30); B.cp(28);     // lampião cedo: antes da 1ª formiga
     B.enemy('ant', 31, 38);
     const p1 = B.pool(12, 11, 3);                                    // lago raso: nadar e mergulhar
     B.line(X(p1 + 2), 338, 8, 34); B.line(X(p1 + 3), 430, 6, 34);
-    B.run(12, 11);                                                   // 52..63: capanga 1
+    B.run(12, 11); B.blocks(54, 3, 1);                               // 52..63: capanga 1, com blocos (dourada no meio)
     B.run(12, 12); B.cp(69);                                          // 64..75
     const g1 = B.gap(7);                                              // 76..82 ponte de corda
     B.bridge('rope', X(g1), X(g1 + 7), 384); B.line(X(g1) + 24, 360, 6, 36);
     const c2 = B.run(14, 12);                                         // 83..96
-    B.enemy('hopper', c2 + 3, c2 + 10);
+    B.enemy('hopper', c2 + 6, c2 + 11);                               // 3 colunas de respiro depois da ponte
     B.rope(X(95) + 16, 160, 340);                                     // cipó de escalar até a copa
     B.plat(X(96) + 8, 210, 5 * T); B.line(X(97), 186, 3, 32); B.secret(X(100) + 8, 180, 'copa');
     const c3 = B.run(12, 13);                                         // 97..108
     B.line(X(c3 + 2), 392, 5, 36);
+    B.spring(c3 + 7); B.arc(X(c3 + 6), 300, X(c3 + 10), 300, 5, 110, { opt: true });   // mola apresentada sem perigo
     const p2 = B.pool(10, 13, 3);                                     // 109..118 cipó sobre a água
     B.vine(X(p2 + 3) + 16, 110, 196);
     B.arc(X(p2) - 20, 340, X(p2 + 10), 360, 6, 70);
     const c4 = B.run(16, 13);                                         // 119..134: capanga 2
-    B.crate(c4 + 11);
+    B.crate(c4 + 11); B.cp(c4 + 9);                                   // lampião antes do tronco
     const g2 = B.gap(7);                                              // 135..141 tronco seco
-    B.bridge('log', X(g2), X(g2 + 7), 416);
+    B.bridge('log', X(g2), X(g2 + 7), 416); B.line(X(g2) + 20, 392, 6, 36);   // castanhas mostram o caminho do tronco caído
     const c5 = B.run(19, 13);                                         // 142..160
     B.cp(c5 + 2); B.enemy('ant', c5 + 5, c5 + 10); B.spring(c5 + 13);
     B.plat(X(c5 + 14) + 8, 226, 4 * T, { bonus: true }); B.line(X(c5 + 15), 200, 2, 32, { opt: true }); B.secret(X(c5 + 17) + 8, 196, 'mola');
@@ -139,9 +140,9 @@
   function stage1() {
     const B = builder(1), X = B.X, lv = B.lv;
     B.run(16, 13); B.line(X(6), 392, 7, 40); B.blocks(9, 3, 1);
-    const c1 = B.run(12, 12); B.enemy('wasp', c1 + 3, c1 + 9); B.line(X(c1 + 2), 360, 5, 40);
+    const c1 = B.run(12, 12); B.enemy('wasp', c1 + 1, c1 + 5); B.line(X(c1 + 2), 360, 5, 40);   // vespa longe do 1º buraco
     B.gap(4); B.arc(X(28), 360, X(32), 360, 3, 40);
-    const c2 = B.run(12, 12); B.enemy('toad', c2 + 6, c2 + 6); B.crate(c2 + 2);
+    const c2 = B.run(12, 12); B.enemy('toad', c2 + 6, c2 + 6); B.crate(c2 + 2); B.cp(c2 + 1);
     B.run(28, 11);                                               // 44..71 chão sob a copa
     B.rope(X(50) + 16, 150, 312);
     B.plat(X(51) + 8, 210, 5 * T); B.line(X(52), 186, 3, 32);
@@ -156,22 +157,21 @@
     B.line(X(p1 + 3), 330, 5, 40); B.line(X(p1 + 9), 420, 6, 30); B.line(X(p1 + 15), 330, 5, 40);
     const palheta = { x: X(p1 + 12), y: 458 };
     B.secret(X(p1 + 23) - 4, 470, 'canto do lago');
-    const c4 = B.run(12, 11);                                         // 96..107 lado de cá da ponte
-    B.enemy('ant', c4 + 7, c4 + 11);
+    const c4 = B.run(12, 11); B.cp(c4 + 2);                           // 96..107 lado de cá da ponte: quebra-cabeça sem bicho
     B.rope(X(101) + 16, 210, 312);
     B.plat(X(102), 250, 5 * T);
     const g1 = B.gap(6);                                              // 108..113 ponte levadiça
     B.bridge('draw', X(g1), X(g1 + 6), 352, { x: X(105) + 16, y: 250 });
     B.secret(X(g1 + 2), 214, 'acima da ponte');
     const c5 = B.run(17, 11);                                         // 114..130 ilha
-    B.enemy('beetle', c5 + 2, c5 + 6); B.enemy('ant', c5 + 11, c5 + 16); B.cp(c5 + 8);
+    B.enemy('beetle', c5 + 5, c5 + 9); B.enemy('ant', c5 + 12, c5 + 16); B.cp(c5 + 1);   // pouso da ponte livre
     const amp = { x: X(c5 + 9), y: 316 };
     B.line(X(c5 + 1), 328, 4, 34);
     B.run(12, 12);                                                    // 131..142
     const p2 = B.pool(10, 12, 3);                                     // 143..152 dois cipós
     B.vine(X(p2 + 2) + 16, 90, 196); B.vine(X(p2 + 7) + 16, 90, 196);
     B.arc(X(p2), 320, X(p2 + 10), 330, 7, 60);
-    const c6 = B.run(10, 12); B.enemy('wasp', c6 + 2, c6 + 7);
+    const c6 = B.run(10, 12); B.blocks(c6 + 2, 3, 2);                 // conclusão: recompensa em vez de vespa
     B.finish(12);
     lv.mission = { corda, palheta, amp };
     return B.done();
@@ -189,7 +189,7 @@
     B.run(15, 13); B.line(X(6), 392, 6, 40); B.blocks(8, 2, 1);
     const p1 = B.pool(8, 13, 3); B.line(X(p1 + 1), 404, 6, 36); B.secret(X(p1 + 6), 488, 'fundo do lago');
     const c1 = B.run(14, 13); B.enemy('ant', c1 + 3, c1 + 9); B.cp(c1 + 11);
-    const g1 = B.gap(10);                                             // 37..46 abismo com cipó
+    const g1 = B.pool(10, 13, 3);                                     // 37..46 lago com cipó: errar o balanço é nadar
     B.vine(X(g1 + 3) + 16, 100, 210);
     B.arc(X(g1) - 10, 340, X(g1 + 10), 330, 6, 60);
     const c2 = B.run(14, 12); B.line(X(c2 + 2), 360, 4, 36);          // 47..60 gaiola da Mel
@@ -199,10 +199,10 @@
     B.plat(X(c3 + 10) + 8, 200, 5 * T); B.line(X(c3 + 11), 176, 3, 32, { opt: true });
     B.vine(X(c3 + 18) + 16, 30, 170);
     B.plat(X(c3 + 22), 200, 6 * T); B.line(X(c3 + 22) + 20, 176, 3, 36, { opt: true }); B.secret(X(c3 + 27), 170, 'rota alta');
-    const c4 = B.run(8, 11); B.enemy('hopper', c4 + 1, c4 + 6);      // 73..80
+    const c4 = B.run(8, 11); B.enemy('hopper', c4 + 1, c4 + 3);      // 73..80 (livre antes do buraco)
     B.gap(4); B.arc(X(81), 330, X(85), 330, 3, 40);                   // 81..84
     const c5 = B.run(12, 11); B.enemy('toad', c5 + 8, c5 + 8); B.cp(c5 + 4);
-    const g2 = B.gap(14);                                             // 97..110 abismo com dois cipós
+    const g2 = B.gap(5); B.run(2, 12); B.gap(7);                      // 97..110 dois cipós com um toco no meio para respirar
     B.vine(X(g2 + 3) + 16, 90, 210); B.vine(X(g2 + 9) + 16, 90, 210);
     B.arc(X(g2) - 10, 320, X(g2 + 14), 340, 9, 70);
     B.secret(X(g2 + 12), 130, 'topo do balanço');
@@ -211,13 +211,13 @@
     // ---- fuga
     const c7 = B.run(12, 12); B.line(X(c7 + 2), 360, 5, 40);
     const g3 = B.gap(7); B.bridge('rope', X(g3), X(g3 + 7), 384); B.line(X(g3) + 20, 360, 6, 36);
-    const c8 = B.run(8, 12); B.enemy('wasp', c8 + 1, c8 + 6);
+    const c8 = B.run(8, 12); B.enemy('wasp', c8 + 4, c8 + 7);
     const p2 = B.pool(6, 12, 3); B.line(X(p2 + 1), 372, 4, 36);
     const c9 = B.run(12, 12);                                         // reta da fuga: galhos que racham por cima
     B.plat(X(c9 + 1), 300, 3 * T, { crumble: true }); B.plat(X(c9 + 5), 268, 3 * T, { crumble: true }); B.plat(X(c9 + 9), 300, 3 * T, { crumble: true });
     B.arc(X(c9 + 1) + 40, 276, X(c9 + 9) + 56, 276, 5, 34, { opt: true }); B.line(X(c9 + 2), 392, 8, 40);
     B.run(6, 13);
-    const g4 = B.gap(9); B.vine(X(g4 + 3) + 16, 100, 210); B.arc(X(g4) - 10, 340, X(g4 + 9), 330, 6, 60);
+    const g4 = B.pool(9, 13, 3); B.vine(X(g4 + 3) + 16, 100, 210);   // fim da fuga: lago, não abismo B.arc(X(g4) - 10, 340, X(g4 + 9), 330, 6, 60);
     B.finish(13);
     lv.mission = { cages: [cage1, cage2], escapeEnd: lv.goal ? lv.goal.x - 320 : 0 };
     return B.done();
@@ -243,9 +243,9 @@
     const c2 = B.run(14, 13);                                         // 58..71
     B.rope(X(c2 + 8) + 16, 190, 376); B.plat(X(c2 + 9) + 8, 250, 4 * T); B.line(X(c2 + 9) + 16, 226, 2, 32);
     B.line(X(c1 + 21), 392, 6, 40); B.arc(X(c2), 392, X(c2 + 6), 392, 4, 46);   // trilha até a 2ª alavanca
-    const g1 = B.gap(8);                                              // 72..79 ponte levadiça (alavanca no alto)
+    const g1 = B.pool(8, 13, 3);                                      // 72..79 ponte levadiça sobre lago (errar é nadar)
     B.bridge('draw', X(g1), X(g1 + 8), 416, { x: X(c2 + 12), y: 250 });
-    const c3 = B.run(22, 13); B.enemy('beetle', c3 + 9, c3 + 15); B.line(X(c3 + 2), 392, 5, 40);   // 80..101
+    const c3 = B.run(22, 13); B.enemy('beetle', c3 + 9, c3 + 15); B.line(X(c3 + 2), 392, 5, 40); B.cp(c3 + 2);   // 80..101
     const p2 = B.pool(12, 13, 3);                                     // 102..113 ponte de corda sobre o lago
     B.bridge('rope', X(p2), X(p2 + 12), 416); B.line(X(p2 + 2), 470, 6, 36); B.secret(X(p2 + 10), 488, 'fundo do lago');
     const c4 = B.run(28, 13); B.enemy('ant', c4 + 14, c4 + 20);       // 114..141
@@ -253,7 +253,7 @@
     B.plat(X(c4 + 22), 290, 4 * T); B.secret(X(c4 + 24), 262, 'galho alto');
     const g2 = B.gap(6);                                              // 142..147 tronco seco
     B.bridge('log', X(g2), X(g2 + 6), 416);
-    const c5 = B.run(22, 13); B.enemy('hopper', c5 + 10, c5 + 16);
+    const c5 = B.run(22, 13); B.enemy('hopper', c5 + 12, c5 + 18); B.cp(c5 + 3);   // sapo longe do último lampião
     B.finish(13);
     lv.mission = { lamps: [X(14), X(44), X(88), X(124), X(158)], ambush: [1, 3] };
     return B.done();
@@ -275,8 +275,8 @@
     B.line(X(p1 + 2), 390, 8, 40); B.line(X(p1 + 11), 390, 7, 40);
     B.secret(X(p1 + 10), 150, 'lanterna alta');
     for (let k = 0; k < 6; k++) B.lantern(X(p1 + 2 + k * 3), 60 + (k % 2) * 20, 50 + (k % 3) * 16, k % 3);
-    const c1 = B.run(14, 13); B.enemy('wasp', c1 + 2, c1 + 8); B.enemy('toad', c1 + 11, c1 + 11);   // 35..48
-    const g1 = B.gap(10); B.vine(X(g1 + 3) + 16, 100, 210); B.vine(X(g1 + 7) + 16, 100, 210);       // 49..58
+    const c1 = B.run(14, 13); B.cp(c1 + 1); B.enemy('wasp', c1 + 5, c1 + 9); B.enemy('toad', c1 + 11, c1 + 11);   // 35..48
+    const g1 = B.gap(4); B.run(2, 12); B.gap(4); B.vine(X(g1 + 2) + 16, 100, 210); B.vine(X(g1 + 7) + 16, 100, 210);   // 49..58 toco entre os cipós
     B.arc(X(g1) - 10, 340, X(g1 + 10), 330, 7, 70);
     const c2 = B.run(14, 12); B.cp(c2 + 3);                           // 59..72 andaime
     B.rope(X(c2 + 8) + 16, 130, 344); B.plat(X(c2 + 9) + 8, 190, 4 * T); B.line(X(c2 + 9) + 16, 166, 3, 30, { opt: true });
