@@ -54,7 +54,8 @@
   ];
   /* gag das nozes: o "Rei da Castanha" passa o jogo catando noz (o fruto tem chapeuzinho) e nega até o fim */
   const NOZ_GAG = [D(URUBU, 'corvo', 'Majestade, posso falar uma coisa? Isso aí que você tá catando é noz.'), D('Rei', 'rei', 'É castanha.'),
-    D(URUBU, 'corvo', 'Tem chapeuzinho. Castanha não usa chapéu. Noz usa.'), D('Rei', 'rei', 'É castanha de gala.'),
+    D(URUBU, 'corvo', 'Tem chapeuzinho. Castanha não usa chapéu. Noz usa.'), D('Rei', 'rei', 'Essa usa. É castanha importada.'),
+    D(URUBU, 'corvo', 'Importada de onde?'), D('Rei', 'rei', 'Da minha despensa. Próxima pergunta.'),
     D(URUBU, 'corvo', 'Então o senhor é o Rei da Noz.'), D('Rei', 'rei', L('angry', 'Fala isso no teu canal e eu te deixo sem pena nenhuma.'))];
   const BOSS_INTRO = [D('Barão Urso', 'barao', 'Ora, ora! Sua Majestade na minha plateia! Comprou ingresso ou entrou de penetra?'),
     D('Rei', 'rei', 'Cadê as doze mil castanhas, Barão?'),
