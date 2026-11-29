@@ -17,6 +17,9 @@ window.RC = window.RC || {};
     POUND: Object.freeze({ HANG: 0.11, V: 1080, R: 104 }),
     /** parado por DANCE_AFTER s o Rei dança, no compasso BEAT s */
     DANCE_AFTER: 3, BEAT: 0.5,
+    /** formiga e sapo: aviso parado com "!" (WARN s), arrancada a CHARGE× por até CHARGE_T s, descanso REST s,
+        recarga CD s antes de poder atacar de novo */
+    AI: Object.freeze({ WARN: 0.45, CHARGE: 2.6, CHARGE_T: 1.0, REST: 0.7, CD: 1.6 }),
     /** alturas internas de render, da melhor para a mais leve (o jogo desce sozinho se o FPS cair) */
     QUALITY: Object.freeze([1080, 810, 720, 540])
   });

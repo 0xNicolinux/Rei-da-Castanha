@@ -132,14 +132,19 @@
       // expressividade: antecipação antes do pulo, esticada no ar, tremedeira de pânico ao tomar golpe
       let ex = 1, ey = 1, er = 0;
       if (e.stun > 0) { er = Math.sin(t * 55) * 0.14; ey = 1.08; ex = 0.95; }
+      else if (e.st === 'warn') { ey = 0.86; ex = 1.12; er = Math.sin(t * 60) * 0.05; }      // agacha e treme antes do ataque
       else if (e.type === 'hopper') { if (e.air) { ey = 1.14; ex = 0.9; } else if (e.hopT < 0.32) { ey = 0.82; ex = 1.14; } }
-      else if (e.type === 'ant') { ey = 1 + 0.05 * Math.sin(e.anim * 30); ex = 1 - 0.03 * Math.sin(e.anim * 30); }
+      else if (e.type === 'ant') { const k = e.st === 'attack' ? 2 : 1; ey = 1 + 0.05 * k * Math.sin(e.anim * 30 * k); ex = 1 - 0.03 * Math.sin(e.anim * 30 * k) + (e.st === 'attack' ? 0.08 : 0); }
       else if (e.type === 'gator') { const near = Math.abs(cx - (player.x + player.w / 2)) < 230; ey = 1 + (near ? 0.06 : 0.025) * Math.sin(t * (near ? 11 : 4)); er = near ? -0.05 * flip * Math.sin(t * 9) : 0; }
       const r0 = rc[name];
       blob(cx, e.air ? e.floorY : fy, 22, 0.32);
       const offX = (flip < 0 ? (r0.w - ax) * S : ax * S) * ex;
       const hf = e.stun > 0.36 ? 2.6 : dim;      // 1-2 quadros de clarão branco ao tomar o golpe
       spr(name, cx - offX, fy - ay * S * ey, flip * S * ex, S * ey, { col: [hf, hf, hf, 1], rot: er, px: offX, py: ay * S * ey });
+      if (e.st === 'warn' && e.stun <= 0 && rc.fx_excl) {                            // "!" de aviso, como a vespa
+        const rx = rc.fx_excl, k = Math.min(1, e.stT / 0.1);
+        spr('fx_excl', cx - rx.w * S * 0.55, fy - ay * S - 34 - Math.abs(Math.sin(t * 11)) * 5, S * 1.1 * k, S * 1.1 * k, { emit: 0.9 });
+      }
     }
 
     // jogador

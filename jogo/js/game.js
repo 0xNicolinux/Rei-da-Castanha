@@ -23,7 +23,7 @@
     dash: 0, dashDur: 0.4, dashV0: 0, spin: 0, dashCd: 0, airDash: true, prevDash: false, dashId: 0, airJump: true, flipT: 0, prevL: false, prevR: false, tapDir: 0, tapT: -9, vine: null, rope: null, swim: false, regrab: 0, swimCd: 0
   };
   // valores de ajuste das ações do Rei: js/config.js
-  const { DASH, DJUMP, ATK, GLIDE, POUND } = RC.TUNING;
+  const { DASH, DJUMP, ATK, GLIDE, POUND, AI } = RC.TUNING;
   const smooth = RC.smoothClamped;
   let R = null, atlas = null, rects = null, bg = null, soundOn = true, qualityIdx = 0;   // R/atlas/bg nascem no boot
   const keys = new Set();
@@ -198,17 +198,42 @@
       if (e.air) { e.vy += 1500 * dt; e.y += e.vy * dt; if (e.y >= e.floorY - e.h) { e.y = e.floorY - e.h; e.air = false; e.vy = 0; } }
       return;
     }
+    // percepção com aviso: patrulha → vê o Rei (mesma altura, perto, dentro da área) → "!" parado virado para ele
+    // → ataque curto → descanso. Nunca sai da área de patrulha; o aviso dá tempo de reagir (diversão, não susto).
+    const pcx = player.x + player.w / 2, ecx = e.x + e.w / 2, dx = pcx - ecx;
+    const sees = !player.dead && !player.finishing && !G.dialogue && Math.abs(dx) < (e.type === 'hopper' ? 300 : 250)
+      && Math.abs(player.y + player.h - e.floorY) < 70 && pcx > e.left - 60 && pcx < e.right + 60;
+    e.st = e.st || 'patrol'; e.stT = (e.stT || 0) + dt; e.cd = Math.max(0, (e.cd || 0) - dt);
+    if (e.st === 'patrol' && sees && e.cd <= 0) { e.st = 'warn'; e.stT = 0; e.dir = Math.sign(dx) || e.dir; }
     if (e.type === 'hopper') {
-      e.hopT -= dt;
-      if (!e.air && e.hopT <= 0) { e.air = true; e.vy = -430; e.hopT = 1.1 + Math.random() * 1.1; }
+      if (e.st === 'warn') {
+        if (e.stT > AI.WARN && !e.air) {                      // pulo mirado: cai perto de onde o Rei estava
+          e.st = 'attack'; e.stT = 0; e.air = true; e.vy = -480; e.dir = Math.sign(dx) || e.dir;
+          e.hopVx = clamp(dx / 0.62, -230, 230);
+        }
+      } else if (e.st === 'patrol') {
+        e.hopT -= dt;
+        if (!e.air && e.hopT <= 0) { e.air = true; e.vy = -430; e.hopT = 1.1 + Math.random() * 1.1; e.hopVx = e.dir * e.speed * 2.3; }
+      }
       if (e.air) {
-        e.vy += 1500 * dt; e.y += e.vy * dt; e.x += e.dir * e.speed * 2.3 * dt;
-        if (e.y >= e.floorY - e.h && e.vy > 0) { e.y = e.floorY - e.h; e.air = false; e.vy = 0; }
-      } else e.x += e.dir * e.speed * 0.45 * dt;
-    } else e.x += e.dir * e.speed * dt;
+        e.vy += 1500 * dt; e.y += e.vy * dt; e.x += (e.hopVx !== undefined ? e.hopVx : e.dir * e.speed * 2.3) * dt;
+        if (e.y >= e.floorY - e.h && e.vy > 0) {
+          e.y = e.floorY - e.h; e.air = false; e.vy = 0;
+          if (e.st === 'attack') { e.st = 'rest'; e.stT = 0; e.cd = AI.CD; dust(e.x + e.w / 2, e.floorY, 4); }
+        }
+      } else if (e.st === 'patrol') e.x += e.dir * e.speed * 0.45 * dt;
+      if (e.st === 'rest' && e.stT > AI.REST) e.st = 'patrol';
+    } else {
+      if (e.st === 'warn') { if (e.stT > AI.WARN) { e.st = 'attack'; e.stT = 0; e.dir = Math.sign(dx) || e.dir; } }
+      else if (e.st === 'attack') {                            // arrancada curta; para ao passar do Rei ou no fim do fôlego
+        e.x += e.dir * e.speed * AI.CHARGE * dt;
+        if (e.stT > AI.CHARGE_T || (e.dir > 0 ? ecx > pcx + 40 : ecx < pcx - 40)) { e.st = 'rest'; e.stT = 0; e.cd = AI.CD; }
+      } else if (e.st === 'rest') { e.x += e.dir * e.speed * 0.3 * dt; if (e.stT > AI.REST) e.st = 'patrol'; }
+      else e.x += e.dir * e.speed * dt;
+    }
     const nx = e.x + e.w / 2;
-    if (nx < e.left) { e.x = e.left - e.w / 2; e.dir = 1; }
-    if (nx > e.right) { e.x = e.right - e.w / 2; e.dir = -1; }
+    if (nx < e.left) { e.x = e.left - e.w / 2; e.dir = 1; if (e.st === 'attack' && !e.air) { e.st = 'rest'; e.stT = 0; e.cd = AI.CD; } }
+    if (nx > e.right) { e.x = e.right - e.w / 2; e.dir = -1; if (e.st === 'attack' && !e.air) { e.st = 'rest'; e.stT = 0; e.cd = AI.CD; } }
   }
 
   /* ---------------------------------------------------------------- partículas */
