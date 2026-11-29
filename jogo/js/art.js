@@ -180,8 +180,11 @@
       if (bat) { [0, 1, 2, 1].forEach((j, i) => put(`wasp_${i + 1}`, bat[j])); put('wasp_hurt', bat[0]); }
       const bet = kit(['bettle1', 'bettle2', 'bettle3', 'bettle4'], 1), betF = kit(['bettle1', 'bettle2'], 1, true);
       if (bet) { bet.forEach((c, i) => put(`beetle_${i + 1}`, c)); betF.forEach((c, i) => put(`beetle_flip_${i + 1}`, c)); }
-      const frog = kit(['frog-idle-1', 'frog-idle-2', 'frog-idle-3', 'frog-idle-4', 'frog-jump-1', 'frog-jump-2'], 1);
-      if (frog) { put('toad_1', frog[0]); put('toad_2', frog[1]); put('toad_puff_1', frog[2]); put('toad_puff_2', frog[3]); put('toad_spit', frog[4]); put('toad_hurt', frog[5]); }
+      // sapo: parado e pulo recortados SEPARADOS. Juntos, a caixa do pulo (mais alta) deixava 5 px vazios sob os pés
+      // do sapo parado, e ele ficava flutuando acima do chão.
+      const frog = kit(['frog-idle-1', 'frog-idle-2', 'frog-idle-3', 'frog-idle-4'], 1), frogJ = kit(['frog-jump-1', 'frog-jump-2'], 1);
+      if (frog) { put('toad_1', frog[0]); put('toad_2', frog[1]); put('toad_puff_1', frog[2]); put('toad_puff_2', frog[3]); }
+      if (frogJ) { put('toad_jump_1', frogJ[0]); put('toad_jump_2', frogJ[1]); put('toad_spit', frogJ[0]); put('toad_hurt', frogJ[1]); }
     }
     // irmãs: o próprio esquilo CC0 (Sunny Land Woods) com outra paleta e um acessório pequeno — mesmo estilo e animação do Rei
     {

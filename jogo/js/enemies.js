@@ -283,13 +283,42 @@
   /* ---------------------------------------------------------------- SAPO CUSPIDOR */
   ENEMY.toad = {
     w: 54, h: 40, hp: 1,
-    init(e) { e.hp0 = e.hp; e.st = 'idle'; e.stT = 0; e.cd = 1 + Math.random() * 2; e.speed = 0; },
+    init(e) {
+      e.hp0 = e.hp; e.st = 'idle'; e.stT = 0; e.cd = 1 + Math.random() * 2; e.speed = 0; e.hops = 0;
+      // área de pulo: até 4 colunas para cada lado, só chão firme na MESMA altura (nada de cair em buraco ou água)
+      const T = A.T, c0 = Math.floor((e.x + e.w / 2) / T), row = A.groundTop(c0);
+      const ok = (c) => A.groundTop(c) === row && (!RC.mech || RC.mech.solidAt(c * T + T / 2) !== null);
+      let l = c0, r = c0;
+      while (l > c0 - 4 && ok(l - 1)) l--;
+      while (r < c0 + 4 && ok(r + 1)) r++;
+      e.hl = l * T + 2; e.hr = (r + 1) * T - e.w - 2;
+    },
     update(e, dt) {
       const cx = e.x + e.w / 2, dx = pcx() - cx, dy = pcy() - (e.y + e.h / 2), p = pl();
-      e.dir = sgn(dx);
+      if (e.st !== 'hop') e.dir = sgn(dx);
       if (e.st === 'idle') {
         e.cd -= dt;
-        if (e.cd <= 0 && Math.abs(dx) < 470 && Math.abs(dx) > 50 && Math.abs(dy) < 300 && !p.dead && !p.finishing) { e.st = 'puff'; e.stT = 0; A.sfx('jump', 0.14, 0.55); }
+        const near = Math.abs(dx) < 470 && Math.abs(dy) < 300 && !p.dead && !p.finishing;
+        if (e.cd <= 0 && near) {
+          // alterna: 2 pulinhos (para perto ou para longe do Rei) e uma cusparada; perto demais ele pula para trás
+          const room = e.hr - e.hl > 20;
+          if (room && (e.hops < 2 || Math.abs(dx) < 70)) {
+            const away = Math.abs(dx) < 110, d = away ? -sgn(dx) : sgn(dx);
+            e.st = 'hop'; e.stT = 0; e.dir = d; e.vx = d * (110 + Math.random() * 50); e.vy = -430; e.air = true; e.hops++;
+            A.sfx('jump', 0.12, 0.8); A.dust(cx, e.y + e.h, 3);
+          } else if (Math.abs(dx) > 50) { e.st = 'puff'; e.stT = 0; e.hops = 0; A.sfx('jump', 0.14, 0.55); }
+          else e.cd = 0.4;
+        }
+      } else if (e.st === 'hop') {
+        e.vy += 1350 * dt; e.y += e.vy * dt;
+        e.x = clamp(e.x + e.vx * dt, e.hl, e.hr);
+        if (e.vy > 0 && e.y + e.h >= e.floorY) {
+          e.y = e.floorY - e.h; e.vy = 0; e.air = false; e.st = 'land'; e.stT = 0;
+          A.dust(e.x + e.w / 2, e.floorY, 5); A.sfx('land', 0.1, 1.3);
+        }
+      } else if (e.st === 'land') {
+        e.stT += dt;
+        if (e.stT >= 0.18) { e.st = 'idle'; e.cd = 0.5 + Math.random() * 0.6; }
       } else if (e.st === 'puff') {
         e.stT += dt;
         if (e.stT >= 0.9) {
@@ -310,6 +339,8 @@
       shadow(cx, fy, 28, 0.32);
       let name = 'toad_' + (1 + (Math.floor(e.anim * 2.4) % 2)), sx = 1, sy = 1, ox = 0, col = null;
       if (e.stun > 0) { name = 'toad_hurt'; }
+      else if (e.st === 'hop') { name = e.vy < 0 ? 'toad_jump_1' : 'toad_jump_2'; sy = e.vy < 0 ? 1.1 : 1; sx = e.vy < 0 ? 0.92 : 1; }
+      else if (e.st === 'land') { const k = 1 - e.stT / 0.18; sx = 1 + 0.18 * k; sy = 1 - 0.16 * k; }   // amassa ao pousar
       else if (e.st === 'puff') {
         const k = clamp(e.stT / 0.9, 0, 1);
         name = k < 0.4 ? 'toad_puff_1' : 'toad_puff_2';
