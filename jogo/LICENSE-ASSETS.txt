@@ -5,6 +5,9 @@ BICHOS SUNNY LAND (CC0)
 Urso (Barão e capangas), morcego, abutre (Urubu), besouro, gambá e sapo em assets/sunnyland/ vêm dos pacotes SunnyLand (Free Pixel Game Art, Enemies Pack 1 e Enemies Pack), de Luis Zuno (Ansimuz), licenciados em Creative Commons Zero (CC0). Cópia da licença: assets/sunnyland/LICENSE-CC0.pdf. https://itch.io/c/394532/sunnyland
 As irmãs Mel e Noz são o esquilo do Sunny Land Woods com outra paleta.
 
+QUADROS NOVOS DO REI (derivados do esquilo CC0, próprios do projeto)
+Socos, nadar, pendurado, freada e escalar em jogo/assets/rei/extra/ foram feitos pixel a pixel a partir dos quadros do esquilo do Sunny Land Woods (CC0), só com as 8 cores dele, por tools/sprites/rei_extra.py (rode de novo para regerar).
+
 GERADO POR CÓDIGO (próprio do projeto)
 Terreno, plataformas de galho, florestas de fundo, céu, coroa, caminhão, partículas e toda a iluminação/shaders são gerados em tempo de execução (js/world.js, js/art.js, js/gl.js).
 
