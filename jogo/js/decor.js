@@ -29,6 +29,19 @@
       const y = lv.ground[c] * T, x0 = c * T + 7, x1 = (e + 1) * T - 7;
       c = e + 1;
       if (x1 - x0 < 24) continue;
+      // árvores de fundo modeladas no Blender (js/sprites-cenario.js): espaçadas, só em trechos largos,
+      // atrás de tudo (z = -1) e longe de lampiões, caixotes e do caminhão
+      if (x1 - x0 >= 300) {
+        for (let x = x0 + 110 + rnd() * 140; x < x1 - 110; x += 620 + rnd() * 520) {
+          if (!blocked(x) && !blocked(x - 60) && !blocked(x + 60)) add({ kind: 'tree', name: rnd() < 0.55 ? 'tree_1' : 'tree_2', x, y: y + 4, ph: rnd() * 6, z: -1, flip: rnd() < 0.5 ? -1 : 1 }, 260);
+        }
+      }
+      // arbustos em moitas de 1 a 2, atrás do Rei (z = 0)
+      for (let x = x0 + 60 + rnd() * 80; x < x1 - 50; x += 200 + rnd() * 260) {
+        if (rnd() < 0.4 || blocked(x)) continue;
+        const n = rnd() < 0.35 ? 2 : 1;
+        for (let i = 0; i < n; i++) add({ kind: 'bush', name: `bush_${1 + Math.floor(rnd() * 3)}`, x: x + i * 70, y: y + 3, ph: rnd() * 6, z: 0, flip: rnd() < 0.5 ? -1 : 1 }, 60);
+      }
       // manchas de grama: centros com densidade vinda de ruído
       for (let x = x0; x < x1; x += 11) {
         const dens = noise.fbm(x * 0.012, 1.7, 3);

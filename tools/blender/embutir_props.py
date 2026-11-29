@@ -1,12 +1,14 @@
 """Pós-processa os renders de tools/blender/props.py e gera jogo/js/sprites-props.js.
 
-Uso:  blender -b --python tools/blender/embutir_props.py -- <pasta-dos-renders> <saída.js>
+Uso:  python3 tools/blender/embutir_props.py -- <pasta-dos-renders> <saída.js> [descrição]
+      (ou blender -b --python ...). Ex.: ... -- /tmp/cenario jogo/js/sprites-cenario.js "arbustos e árvores (tools/blender/cenario.py)"
 Cada sprite ganha paleta reduzida (cara de pixel art), contorno escuro de 1 px nas bordas
 transparentes e vai como data URI para RC.SPRITE_BLENDER; o normal map vai para RC.SPRITE_NORMALS."""
 import bpy, sys, os, base64, numpy as np
 
 args = sys.argv[sys.argv.index('--') + 1:]
 SRC, OUT = args[0], args[1]
+DESC = args[2] if len(args) > 2 else 'pontes, alavanca, tronco e jangada (tools/blender/props.py)'
 INK = np.array([0.11, 0.07, 0.045])          # contorno marrom-tinta, como o dos sprites CC0
 
 
@@ -50,7 +52,7 @@ for f in sorted(os.listdir(SRC)):
 
 import json
 with open(OUT, 'w') as fh:
-    fh.write('/* Gerado por tools/blender/embutir_props.py: pontes, alavanca, tronco e jangada modelados no Blender\n   (tools/blender/props.py), com normal map renderizado. Não edite à mão. */\n')
+    fh.write(f'/* Gerado por tools/blender/embutir_props.py: {DESC}, modelados no Blender, com normal map renderizado. */\n')
     fh.write('window.RC = window.RC || {};\n')
     fh.write('RC.SPRITE_BLENDER = Object.assign(RC.SPRITE_BLENDER || {}, ' + json.dumps(albedo) + ');\n')
     fh.write('RC.SPRITE_NORMALS = Object.assign(RC.SPRITE_NORMALS || {}, ' + json.dumps(normals) + ');\n')
