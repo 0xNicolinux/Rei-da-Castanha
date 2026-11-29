@@ -300,5 +300,5 @@
   }
 
   RC.LevelGen = { T, NAMES, build, count: STAGES.length, stages: STAGES };
-  if (typeof module !== 'undefined') module.exports = RC.LevelGen;
+  /* global module */ if (typeof module !== 'undefined') module.exports = RC.LevelGen;   // permite usar as fases no Node (ferramentas)
 })(typeof window !== 'undefined' ? window : globalThis);
