@@ -788,7 +788,7 @@
     if (f) glint(T, 19, 5);
     return outline(T.c, '#3a1c08');
   }
-  function makeSaco(f) {          // saco de juta furado vazando castanhas
+  function makeSaco(f) {          // saco furado vazando castanhas
     const T = toolkit(28, 30), J = ramp('#b8883a');
     T.ell(14, 19, 11, 9, J, { fn: (x, y, i, u, v) => ((x + y) % 4 === 0 ? J[Math.max(0, i - 1)] : null) });
     T.poly([[9, 11], [19, 11], [17, 6], [11, 6]], J[2]); T.rect(10, 10, 9, 2, '#6a3a18'); T.rect(11, 5, 7, 1, J[3]);

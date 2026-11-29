@@ -8,57 +8,77 @@
   const api = () => (GM = GM || RC.game);
 
   /* ------------------------------------------------------------ progresso da corrida */
-  const run = { main: [false, false, false, false, false], side: [false, false, false, false, false] };
+  const run = { main: [false, false, false, false, false], side: [false, false, false, false, false], nozGag: false };
   let M = null;                                // missão da fase atual
 
   /* ------------------------------------------------------------ roteiro (pt-BR)
-     Vozes (cada fala foi conferida contra estas regras; no máximo ~110 caracteres por fala):
-     Rei: vaidoso e dramático, frases curtas; fala "o Rei" quando se empolga; no fundo é gente boa.
-     Urubu Fofoqueiro: espalha boato sem prova ("Ouvi dizer..."), erra tudo com total confiança.
-     Capanga Ursinho: medroso e mal pago; só quer bater o ponto e ir embora.
-     Mel: comerciante, transforma tudo em negócio. Noz: fala pouco, seca, certeira.
-     Gambá: caminhoneiro de monossílabos. Barão Urso: astro frustrado, carente e exagerado. */
+     Diálogo de gente, não de manual: cada um quer alguma coisa, ninguém explica o óbvio, as falas se cortam
+     e a piada sai do personagem (referência: o vaivém de GTA V e o subtexto de Red Dead Redemption 2).
+     Nada de palavra que ninguém usa; no máximo ~110 caracteres por fala.
+     Rei: vaidoso, dramático, inseguro com a coroa; jura que o que ele cata é castanha (é noz, e todo mundo sabe).
+     Urubu: tem um "canal" de fofoca ao vivo; inventa fonte, erra com confiança, no fundo é solitário.
+     Capanga Ursinho: terceirizado do Barão, sem hora extra, só quer bater o ponto.
+     Mel: empreendedora, transforma tudo em negócio. Noz: seca, uma palavra resolve.
+     Gambá: caminhoneiro de poucas palavras; não dirige no escuro desde "aquela vez".
+     Barão Urso: ídolo esquecido em turnê de volta; carente, exagerado, acha que tudo é marketing. */
   const L = (e, t) => ({ e, t });             // fala com emoção: angry | happy | shock
   const D = (who, portrait, ...lines) => ({ who, portrait, lines });
+  const URUBU = 'Urubu Fofoqueiro';
   const CARDS = [
-    ['Toda manhã o Rei conta suas castanhas.', 'Hoje a conta deu zero'],
-    ['Para encarar um astro do rock, o Rei precisa de uma guitarra.', 'As peças estão espalhadas pela mata'],
-    ['Ninguém atravessa o Cipoal andando.', 'Lá, quem manda é o cipó'],
-    ['A gangue apagou os lampiões e levantou as pontes.', 'O caminhão do Gambá só anda no claro'],
-    ['Lua cheia, palco montado.', 'O Barão já está afinando']
+    ['Todo dia o Rei conta o estoque antes do café.', 'Hoje ele contou até zero'],
+    ['O Barão marcou show. O Rei vai aparecer sem convite.', 'Só falta arrumar uma guitarra'],
+    ['No Cipoal, chão é boato.', 'Quem não sabe usar cipó vira notícia no canal do Urubu'],
+    ['A gangue apagou os lampiões e subiu as pontes.', 'O Gambá não dirige no escuro. Nunca mais'],
+    ['Lua cheia, palco montado, ingresso roubado.', 'O Barão já está passando o som']
   ];
   const INTRO = [
-    [D('Rei', 'rei', L('shock', 'Minha despensa... vazia! Doze mil castanhas!')), D('Urubu Fofoqueiro', 'corvo', 'Ouvi dizer que foi um tigre-dente-de-sabre.'),
-      D('Rei', 'rei', 'Tigre não carrega saco de juta, Urubu.'), D('Urubu Fofoqueiro', 'corvo', 'Esse carrega. É um tigre organizado.'),
-      D('Rei', 'rei', L('angry', 'Olha lá na frente! Um urso fugindo com o MEU saco!'))],
-    [D('Rei', 'rei', 'Se o Barão quer palco, o Rei sobe no palco.'), D('Urubu Fofoqueiro', 'corvo', 'Com o quê? Você nem tem guitarra.'),
-      D('Rei', 'rei', 'Corda lá nas copas, palheta no fundo do lago...'), D('Urubu Fofoqueiro', 'corvo', 'E o amplificador?'),
-      D('Rei', 'rei', L('happy', 'Do outro lado de uma ponte levantada. Claro que sim.'))],
-    [D('Urubu Fofoqueiro', 'corvo', 'As irmãs estão presas em gaiolas, penduradas no Cipoal.'), D('Rei', 'rei', 'E como se chega lá?'),
-      D('Urubu Fofoqueiro', 'corvo', 'Pendurado também. Ouvi dizer que o chão acabou.'), D('Rei', 'rei', L('happy', 'Ótimo. O Rei adora um cipó.'))],
-    [D('Gambá', 'texugo', 'Estrada escura.'), D('Rei', 'rei', 'E com as pontes levantadas. A gangue caprichou.'), D('Gambá', 'texugo', 'Eu dirijo.'),
-      D('Rei', 'rei', 'E o Rei abre caminho. Combinado?'), D('Gambá', 'texugo', 'Devagar.')],
-    [D('Irmã Mel', 'irma1', 'O palco é logo depois do lago. Ingresso eu consigo pela metade.'), D('Rei', 'rei', 'Eu sou a atração, Mel.'),
-      D('Irmã Noz', 'irma2', 'Ele vai tocar.'), D('Rei', 'rei', L('angry', 'Segura o baixo, Noz. O show vai começar.'))]
+    [D('Rei', 'rei', L('shock', 'Doze mil castanhas. Contei ontem, contei hoje cedo. Agora a despensa só tem eco.')),
+      D(URUBU, 'corvo', 'Fofoca da Mata, ao vivo: Rei é assaltado! Majestade, uma palavrinha pros seguidores?'),
+      D('Rei', 'rei', 'Desliga isso, Urubu.'), D(URUBU, 'corvo', 'Já tá rodando. Minhas fontes dizem que foi um tigre.'),
+      D('Rei', 'rei', 'Que tigre, rapaz? A trilha tá cheia de pegada de urso.'),
+      D('Rei', 'rei', L('angry', 'E olha ele ali, fugindo com o MEU saco na maior cara de pau!'))],
+    [D(URUBU, 'corvo', "Saiu o panfleto: 'Barão Urso, a volta do ídolo'. Volta de onde? Ninguém lembra que ele foi."),
+      D('Rei', 'rei', 'Ele pagou esse show com o meu estoque. Vou subir naquele palco e tomar o microfone dele.'),
+      D(URUBU, 'corvo', 'Com que guitarra? A tua é imaginária, Majestade.'),
+      D('Rei', 'rei', 'A corda tá nas copas e a palheta no fundo do lago. Ouvi no teu próprio canal.'),
+      D(URUBU, 'corvo', 'E o amplificador?'), D('Rei', 'rei', L('happy', 'Numa ilha, depois de uma ponte levantada. Que dia maravilhoso.'))],
+    [D(URUBU, 'corvo', 'Exclusivo: Mel e Noz tão presas em gaiola lá no Cipoal. A gangue quer resgate.'), D('Rei', 'rei', 'Quanto?'),
+      D(URUBU, 'corvo', 'Não sei. Mas a Mel já tá negociando desconto de dentro da gaiola.'), D('Rei', 'rei', 'E como eu chego lá?'),
+      D(URUBU, 'corvo', 'No Cipoal não tem chão, Majestade. É cipó ou é tchau.'), D('Rei', 'rei', L('happy', 'Então segura teu microfone. O Rei vai voar.'))],
+    [D('Gambá', 'texugo', 'Não dirijo no escuro.'), D('Rei', 'rei', 'Por quê?'), D('Gambá', 'texugo', 'Já dirigi.'),
+      D('Rei', 'rei', '...Tá. Eu acendo os lampiões e baixo as pontes. Você só vem atrás.'), D('Gambá', 'texugo', 'Devagar.'),
+      D('Rei', 'rei', 'Devagar, Gambá. Entendi da primeira vez.')],
+    [D('Irmã Mel', 'irma1', 'Depois do lago é o festival. Cambista vendendo ingresso a três castanhas. As TUAS castanhas.'),
+      D('Rei', 'rei', 'Eu sou a atração principal, Mel. Ninguém cobra ingresso do Rei.'), D('Irmã Noz', 'irma2', 'Cobram sim.'),
+      D('Irmã Mel', 'irma1', 'Eu já cobrei. Tá anotado.'), D('Rei', 'rei', L('angry', 'Pega o baixo, Noz. Hoje o Barão desce do palco no tapa.'))]
   ];
-  const BOSS_INTRO = [D('Barão Urso', 'barao', 'Majestade! Bem-vindo ao meu show particular.'), D('Rei', 'rei', 'Cadê minhas castanhas, Barão?'),
-    D('Barão Urso', 'barao', 'Eu precisava de público. E nada lota um show como castanha de graça.'), D('Rei', 'rei', 'Castanha de graça... com a castanha DOS OUTROS.'),
-    D('Barão Urso', 'barao', L('angry', 'Detalhe! Que comece o duelo!'))];
-  const RHYME = [D('Barão Urso', 'barao', L('angry', 'Eu sou o Barão, o dono do refrão! E você é só... um grão!')),
-    D('Barão Urso', 'barao', L('angry', 'Rimo com trovão, com furacão, com... feijão!'), 'Feijão foi fraco. A plateia percebeu.')];
+  /* gag das nozes: o "Rei da Castanha" passa o jogo catando noz (o fruto tem chapeuzinho) e nega até o fim */
+  const NOZ_GAG = [D(URUBU, 'corvo', 'Majestade, posso falar uma coisa? Isso aí que você tá catando é noz.'), D('Rei', 'rei', 'É castanha.'),
+    D(URUBU, 'corvo', 'Tem chapeuzinho. Castanha não usa chapéu. Noz usa.'), D('Rei', 'rei', 'É castanha de gala.'),
+    D(URUBU, 'corvo', 'Então o senhor é o Rei da Noz.'), D('Rei', 'rei', L('angry', 'Fala isso no teu canal e eu te deixo sem pena nenhuma.'))];
+  const BOSS_INTRO = [D('Barão Urso', 'barao', 'Ora, ora! Sua Majestade na minha plateia! Comprou ingresso ou entrou de penetra?'),
+    D('Rei', 'rei', 'Cadê as doze mil castanhas, Barão?'),
+    D('Barão Urso', 'barao', 'Investidas! Ninguém lota show com talento hoje em dia. Lota com comida de graça.'),
+    D('Rei', 'rei', 'Comida de graça com o estoque DOS OUTROS.'), D('Barão Urso', 'barao', L('angry', 'É marketing! Luzes! Que comece o duelo!'))];
+  const RHYME = [D('Barão Urso', 'barao', L('angry', 'Eu sou o Barão, o dono do refrão! Você é rei de despensa vazia, irmão!')),
+    D('Barão Urso', 'barao', L('angry', 'Rimo com trovão, com furacão, com... com... requeijão!'), 'Não, pera. Essa não valeu.')];
   const DONE = [
-    [D('Rei', 'rei', "'Festival Sob a Lua. Atração principal: Barão Urso.'"), D('Rei', 'rei', 'Ele roubou meu estoque pra pagar um show?'),
-      D('Urubu Fofoqueiro', 'corvo', 'Ouvi dizer que ele é famoso no Egito.'), D('Rei', 'rei', 'Ele é um urso, Urubu.'), D('Urubu Fofoqueiro', 'corvo', 'Um urso famoso no Egito.')],
-    [D('Rei', 'rei', L('happy', 'Corda, palheta e amplificador. Só falta a banda.')), D('Urubu Fofoqueiro', 'corvo', 'Ouvi dizer que duas irmãs tocam muito. Estão presas no Cipoal.'),
-      D('Rei', 'rei', 'Você ouve tudo, né?'), D('Urubu Fofoqueiro', 'corvo', 'É meu único talento.')],
-    [D('Irmã Mel', 'irma1', 'Ufa! O caminhão do Gambá leva a gente até o festival.'), D('Irmã Noz', 'irma2', 'Eu toco baixo.'), D('Rei', 'rei', L('happy', 'E eu toco o terror.'))],
-    [D('Gambá', 'texugo', 'Chegamos.'), D('Rei', 'rei', "Só isso? Nem um 'obrigado, Majestade'?"), D('Gambá', 'texugo', '...Chegamos, Majestade.')],
-    [D('Barão Urso', 'barao', L('shock', 'Ninguém nunca me chamou pra tocar. Nem em aniversário.')), D('Rei', 'rei', 'E aí você roubou doze mil castanhas?'),
-      D('Barão Urso', 'barao', 'Foi uma fase difícil da carreira.'), D('Rei', 'rei', 'O Rei não perdoa. O Rei divide. E você carrega o amplificador.'),
-      D('Barão Urso', 'barao', L('happy', 'Roadie! Meu sonho de infância!'))]
+    [D('Rei', 'rei', "'Barão Urso: a volta do ídolo. Festival sob a lua.' Ele me roubou pra pagar um SHOW?"),
+      D(URUBU, 'corvo', 'Fontes dizem que ele é enorme no Egito.'), D('Rei', 'rei', 'Que fontes?'), D(URUBU, 'corvo', 'Eu. Eu sou as fontes.')],
+    [D('Rei', 'rei', L('happy', 'Corda, palheta, amplificador. Agora só falta alguém que saiba tocar.')),
+      D(URUBU, 'corvo', 'As irmãs Mel e Noz tocam que é uma beleza. Problema: tão presas no Cipoal.'),
+      D('Rei', 'rei', 'Você fica sabendo de tudo antes de todo mundo, né?'), D(URUBU, 'corvo', 'Ninguém me chama pra nada. Aí eu presto atenção.')],
+    [D('Irmã Mel', 'irma1', 'O Gambá leva a gente pro festival. Frete por minha conta. Quer dizer, por tua conta.'), D('Irmã Noz', 'irma2', 'Eu toco baixo.'),
+      D('Rei', 'rei', L('happy', 'E eu toco o terror.'))],
+    [D('Gambá', 'texugo', 'Chegamos.'), D('Rei', 'rei', "Nem um 'valeu, Majestade'? Baixei ponte, acendi lampião, apanhei de besouro..."),
+      D('Gambá', 'texugo', '...Chegamos, Majestade.')],
+    [D('Barão Urso', 'barao', L('shock', 'Sabe quantas vezes me chamaram pra tocar em dez anos? Nenhuma. Nem em chá de bebê.')),
+      D('Rei', 'rei', 'E a solução foi roubar doze mil castanhas?'), D('Barão Urso', 'barao', 'Pareceu uma boa ideia na hora. Sempre parece.'),
+      D('Rei', 'rei', 'O Rei não perdoa. O Rei divide. E você leva o amplificador de volta nas costas.'),
+      D('Barão Urso', 'barao', L('happy', 'Roadie! Aceito! Tem crachá?'))]
   ];
-  const EPILOGUE = ['Castanha para todo mundo. Até para o Urubu.', 'Fim. Ou será que tem bis?'];
-  const TITLE = ['O saco de juta', 'Peças da guitarra', 'As duas irmãs', 'Estrada escura', 'Duelo no palco'];
+  const EPILOGUE = ['Doze mil nozes de volta à despensa.', 'Ninguém teve coragem de corrigir o Rei'];
+  const TITLE = ['Pega ladrão', 'Peças da guitarra', 'As duas irmãs', 'Estrada escura', 'Duelo no palco'];
   const SIDE_NAME = ['Castanhas douradas', 'Castanhas douradas', 'Castanhas douradas', 'Castanhas douradas', 'Castanhas douradas'];
   const SIDE_TXT = Array.from({ length: 5 }, () => () => `ache as 3 castanhas douradas escondidas (${Math.min(3, M.gold)}/3)`);
 
@@ -172,7 +192,7 @@
       m.pts = pts; m.runner = { x: pts[0], y: gTop(pts[0]), state: 'wait', catches: 0, dir: 1, leak: 0, t: 0 };
       m.flyer = null;
       m.max = 3; m.cur = () => m.runner.catches;
-      m.text = () => (m.flyer ? 'Pegue o papel que o urso largou' : `Alcance o urso do saco e dê um tabefe (${m.runner.catches}/3)`);
+      m.text = () => (m.flyer ? 'Pegue o panfleto que o urso largou' : `Alcance o urso que levou o saco e dê um tabefe (${m.runner.catches}/3)`);
     } else if (s === 1) {                                       // guitarra: corda (copa), palheta (lago), amplificador (ilha)
       m.items = [
         { kind: 'item_corda', label: 'corda', x: mi.corda.x, y: mi.corda.y, got: false, hint: 'corda (nas copas)' },
@@ -228,11 +248,11 @@
     for (let i = 0; i < 18; i++) G.nuts.push({ x: px - 260 + i * 30, y: -20 - (i % 4) * 30, golden: i % 6 === 0, taken: false, ph: 0, mag: false, vy: 40, drop: true });
   }
   const CATCH = [
-    [D('Capanga Ursinho', 'capanga', L('shock', 'Ai! Calma, eu só trabalho aqui!')), D('Rei', 'rei', 'Então trabalha devolvendo.')],
-    [D('Capanga Ursinho', 'capanga', 'De novo não... meu turno acabou faz uma hora.')],
-    [D('Capanga Ursinho', 'capanga', L('shock', 'Tá bom, tá bom! Foi o Barão.'), 'Tá tudo nesse papel. Não conta que fui eu.')]
+    [D('Capanga Ursinho', 'capanga', L('shock', 'Ai! Calma, patrão! Eu sou terceirizado!')), D('Rei', 'rei', 'Então devolve o que é meu e vai terceirizar longe.')],
+    [D('Capanga Ursinho', 'capanga', 'De novo? Meu turno acabou faz uma hora. Hora extra o Barão não paga, sabia?')],
+    [D('Capanga Ursinho', 'capanga', L('shock', 'Tá bom, tá bom! Foi o Barão!'), 'Tá tudo nesse panfleto. Pelo amor, não fala que fui eu.')]
   ];
-  const PART_LINE = { item_corda: 'Corda de cipó trançado. Afinada pelo vento.', item_palheta: 'Uma pedrinha lisa do fundo do lago. Serve de palheta!', item_amp: L('happy', 'Um amplificador! Quem larga isso numa ilha?') };
+  const PART_LINE = { item_corda: 'Cipó trançado. Tensão boa. Dá pra afinar em mi.', item_palheta: 'Pedrinha lisa do fundo do lago. Palheta raiz.', item_amp: L('happy', 'Um amplificador largado numa ilha. Alguém aqui tem problema com o volume.') };
 
   /* ------------------------------------------------------------ eventos */
   EV.on('stageLoaded', (lv) => {
@@ -254,6 +274,12 @@
     intro(stage);
   });
   EV.on('playerHurt', () => { if (M) { M.nHurt++; objective(); } });
+  // gag das nozes: na 1ª fase, depois das primeiras dez, o Urubu solta a verdade (uma vez por corrida)
+  EV.on('nutTaken', () => {
+    const g = api();
+    if (!M || M.s !== 0 || run.nozGag || g.G.dialogue || g.G.collected < 10) return;
+    run.nozGag = true; setTimeout(() => { if (g.G.state === 'playing' && !g.G.dialogue) say(NOZ_GAG); else run.nozGag = false; }, 600);
+  });
   EV.on('nutTaken', (n) => { if (M && n.secret) { M.gold++; api().toast(`Castanha dourada! ${Math.min(3, M.gold)}/3`, 1500); if (M.gold >= 3) awardSide(); else objective(); } });
   EV.on('bossDefeated', () => { if (M && M.s === 4) completeMain(); });
   EV.on('finish', () => { if (M && M.s === 4 && RC.hud && RC.hud.card) setTimeout(() => RC.hud.card(EPILOGUE[0], EPILOGUE[1], 5200), 900); });
@@ -309,7 +335,7 @@
             g.burst('spark', c.x, c.foot - 40, 26, 320, { col: [1, 0.85, 0.5], life: 0.8 });
             g.burst('leaf', c.x, c.foot - 30, 8, 260, { name: 'crate_piece_1', g: 900, vr: 10, life: 1 });
             M.trail.push({ name: c.name, x: c.x, y: c.foot });
-            say(c.i ? [D('Irmã Noz', 'irma2', 'Valeu.'), D('Rei', 'rei', 'Só isso?'), D('Irmã Noz', 'irma2', 'Valeu mesmo.')] : [D('Irmã Mel', 'irma1', 'Até que enfim! Pelo resgate, te dou desconto no frete.'), D('Rei', 'rei', 'Eu não cobrei nada.'), D('Irmã Mel', 'irma1', 'Então o desconto é maior ainda.')]);
+            say(c.i ? [D('Irmã Noz', 'irma2', 'Valeu.'), D('Rei', 'rei', 'Noz... que nome bonito.'), D('Irmã Noz', 'irma2', 'Nem começa.')] : [D('Irmã Mel', 'irma1', 'Até que enfim! Pelo resgate te dou dez por cento no frete.'), D('Rei', 'rei', 'Eu nem te cobrei.'), D('Irmã Mel', 'irma1', 'Então te devo vinte. Anotado.')]);
             objective();
             if (M.cur() >= M.max) startEscape();
           }
@@ -382,7 +408,7 @@
     M.escapeStarted = true;
     const P = api().player;
     M.chase = { x: P.x - 520, t: 0 };
-    setTimeout(() => say([D('Irmã Mel', 'irma1', 'Ih... a gangue acordou. E trouxe os primos.'), D('Irmã Noz', 'irma2', 'Corre.'), D('Irmã Mel', 'irma1', 'Corre que depois eu cobro!')]), 900);
+    setTimeout(() => say([D('Irmã Mel', 'irma1', 'Ih, a gangue acordou. E trouxe os primos do interior.'), D('Irmã Noz', 'irma2', 'Corre.'), D('Irmã Mel', 'irma1', 'Corre agora, reclama depois!')]), 900);
     objective();
   }
   function sideCheckLate() {}
@@ -405,12 +431,44 @@
     const k = (tint || [1, 1, 1]), br = (anim || 'walk') === 'idle' ? 1 + Math.sin(t * 2.4 + x * 0.01) * 0.025 : 1;   // parado: respira
     g.spr(nm, x - (dir > 0 ? 0 : -r.w * g.S * sc) - r.w * g.S * sc / 2 * (dir > 0 ? 1 : -1) * 1, footY - r.h * g.S * sc * br + 4, (dir > 0 ? -1 : 1) * g.S * sc, g.S * sc * br, Object.assign({ col: [k[0], k[1], k[2], 1], emit: 0.04 }, extra));
   }
+  /* poleiro do Urubu perto do início: uma estaca com travessa (e a anteninha do "canal" dele), alta o bastante
+     para ficar acima da fileira de castanhas. Entre os pontos de chão firme perto do começo, fica no mais
+     afastado de castanhas, bichos e objetos. Antes ficava fixo em início + 300 px, atrás das castanhas. */
+  const PERCH_H = 128;
+  function urubuSpot(lv) {
+    if (lv._urubu) return lv._urubu;
+    const g = api();
+    let best = null;
+    for (let x = lv.start.x + 140; x < lv.start.x + 760; x += 8) {
+      const c = Math.floor(x / 32);
+      if (c < 1 || c + 1 >= lv.cols || lv.ground[c] < 0 || lv.ground[c - 1] !== lv.ground[c] || lv.ground[c + 1] !== lv.ground[c]) continue;
+      if ((lv.water || []).some((w) => x > w.x0 - 30 && x < w.x1 + 30)) continue;
+      const foot = lv.ground[c] * 32, py = foot - PERCH_H, cy = py - 30;          // centro do corpo do Urubu
+      let d = 1e9;
+      for (const n of lv.nuts) d = Math.min(d, Math.hypot(n.x - x, n.y - cy));
+      for (const e of lv.enemies) d = Math.min(d, Math.abs(Math.max(e.left, Math.min(e.right, x)) - x) + 40);
+      for (const p of lv.props || []) d = Math.min(d, Math.abs(p.x - x));
+      for (const k of lv.checkpoints) d = Math.min(d, Math.abs(k.x - x));
+      for (const p of lv.platforms) if (x > p.x - 40 && x < p.x + p.w + 40) d = Math.min(d, Math.abs(p.y - cy));
+      const score = Math.min(d, 160) - (x - lv.start.x) * 0.02;                     // perto do início desempata
+      if (!best || score > best.score) best = { x, foot, py, score };
+    }
+    lv._urubu = best || { x: lv.start.x + 300, foot: g.surfaceBelow(lv.start.x + 300, 0), py: g.surfaceBelow(lv.start.x + 300, 0) - PERCH_H };
+    return lv._urubu;
+  }
+  function drawPerch(u, t) {
+    const wood = [0.42, 0.27, 0.15, 1], dark = [0.22, 0.13, 0.07, 1];
+    dotRect(u.x - 3, u.py, 6, u.foot - u.py + 4, wood); dotRect(u.x + 1, u.py, 2, u.foot - u.py + 4, dark);   // estaca
+    dotRect(u.x - 22, u.py - 2, 44, 6, wood); dotRect(u.x - 22, u.py + 2, 44, 2, dark);                       // travessa
+    dotRect(u.x + 18, u.py - 26, 2, 24, dark);                                                               // antena do "canal"
+    glow(u.x + 19, u.py - 28, 0.18 + 0.06 * Math.sin(t * 5), [1, 0.25, 0.2, 0.9]);                           // luzinha "ao vivo"
+  }
   EV.on('drawBehind', (t, cam) => {
     const g = api(); if (!g || !M || !g.rects || g.G.state === 'title') return;
     const vis = (x) => x > cam - 120 && x < cam + g.WW + 120;
     const lv = M.lv;
     const npc = M.s < 3 ? 'npc_corvo' : null;
-    if (npc) { const x = lv.start.x + 300; if (vis(x)) drawNpc(npc, x, g.surfaceBelow(x, 0), t, -1); }
+    if (npc) { const u = urubuSpot(lv); if (vis(u.x)) { drawPerch(u, t); drawNpc(npc, u.x - 34, u.py + 2, t, -1); } }   // -34: o sprite do urubu tem folga à esquerda no quadro
     if (M.s === 2) for (const c of M.cap) {
       if (!vis(c.x) || c.state === 'free') continue;
       const sw = Math.sin(t * 2 + c.i) * 3, bottom = c.state === 'hang' ? c.foot - 56 : c.fy;
