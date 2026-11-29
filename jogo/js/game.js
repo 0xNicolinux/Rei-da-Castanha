@@ -793,10 +793,11 @@
       if (g.x > cam - 200 && g.x < cam + WW + 200) {
         const dark = [0, 0.1, 0.3, 0.55, 0.45][G.lv.mood] || 0.3;           // fases escuras pedem mais luz de preenchimento
         R.setBlend('add');
-        R.sprite(set, rc.glow, g.x + tr.w * S * 0.5 - 150, g.y - 90, 300 / 64, 110 / 64, { col: [1, 0.78, 0.45, 0.16 + dark * 0.2], lit: 0, noSnap: true, emit: 0 });
+        // halo aditivo atrás do caminhão; o ganho de cor/emissão foi reduzido (antes x1.35..1.6, que somado ao normal map
+        // invertido deixava o caminhão lavado; ver a correção do Z em art.js)
+        R.sprite(set, rc.glow, g.x + tr.w * S * 0.5 - 150, g.y - 90, 300 / 64, 110 / 64, { col: [1, 0.78, 0.45, 0.12 + dark * 0.15], lit: 0, noSnap: true, emit: 0 });
         R.setBlend('alpha');
-        const k = 1.35 + dark * 0.5;
-        spr('truck', g.x - 6, g.y - tr.h * S + 4, S, S, { emit: 0.28 + dark * 0.35, col: [k, k * 0.97, k * 0.92] });
+        spr('truck', g.x - 6, g.y - tr.h * S + 4, S, S, { emit: 0.12 + dark * 0.2, col: [1.1, 1.07, 1.03] });
         const open = G.collected >= lv.required;
         const pul = 0.5 + 0.5 * Math.sin(t * 4);
         const big = tr.w > 100, hx = big ? g.x + 216 : g.x + 146, hy = big ? g.y - 58 : g.y - 30;   // farol
@@ -1234,11 +1235,19 @@
   window.addEventListener('gamepadconnected', () => toast('Controle conectado', 1400));
 
   document.querySelectorAll('.touch-btn').forEach((b) => {
-    const code = b.dataset.key;
-    const down = (e) => { e.preventDefault(); keys.add(code); if (code === 'Space') player.buf = PH.BUFFER; if (code === 'KeyJ' && G.state === 'playing') player.atkBuf = ATK.BUF; b.classList.add('down'); };
-    const up = (e) => { e.preventDefault(); keys.delete(code); b.classList.remove('down'); };
-    b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+    const code = b.dataset.key; let pid = null;
+    const down = (e) => {
+      e.preventDefault(); if (pid !== null) return; pid = e.pointerId;
+      try { b.setPointerCapture(pid); } catch (err) { /* ok */ }   // o dedo pode deslizar para fora sem soltar a tecla por engano
+      keys.add(code); if (code === 'Space') player.buf = PH.BUFFER; if (code === 'KeyJ' && G.state === 'playing') player.atkBuf = ATK.BUF; b.classList.add('down');
+    };
+    const up = (e) => { if (e && e.pointerId !== undefined && e.pointerId !== pid) return; pid = null; keys.delete(code); b.classList.remove('down'); };
+    b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+    // segurar o dedo não pode virar seleção de texto / menu de copiar e colar / arrastar
+    ['contextmenu', 'selectstart', 'dragstart'].forEach((ev) => b.addEventListener(ev, (e) => e.preventDefault()));
+    b.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
   });
+  window.addEventListener('blur', () => document.querySelectorAll('.touch-btn.down').forEach((b) => { keys.delete(b.dataset.key); b.classList.remove('down'); }));
 
   $('btn-play').addEventListener('click', () => beginRun(0));
   $('btn-resume').addEventListener('click', togglePause);

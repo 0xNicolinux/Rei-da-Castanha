@@ -1041,7 +1041,21 @@
     blNames.forEach((n, i) => add(n, blImgs[i]));
     const realNorm = {};
     await Promise.all(Object.keys(BN).map(async (n) => {
-      const im = await loadImg(BN[n]); const c = cv(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); realNorm[n] = c;
+      const im = await loadImg(BN[n]); const c = cv(im.width, im.height); const cx2 = c.getContext('2d', { willReadFrequently: true }); cx2.drawImage(im, 0, 0);
+      /* normal map precisa apontar para a câmera (azul >= 128). O do caminhão veio do Blender com Z invertido (azul ~20):
+         o shader entendia a normal virada para trás e somava a luz de contorno do sol no sprite inteiro, deixando
+         o caminhão lavado e esbranquiçado. Reconstrói o Z a partir de X/Y quando isso acontece. */
+      const id = cx2.getImageData(0, 0, c.width, c.height), d = id.data;
+      let sum = 0, cnt = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0) { sum += d[i + 2]; cnt++; }
+      if (cnt && sum / cnt < 128) {
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] === 0) continue;
+          const nx = d[i] / 127.5 - 1, ny = d[i + 1] / 127.5 - 1, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+          d[i + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+        }
+        cx2.putImageData(id, 0, 0);
+      }
+      realNorm[n] = c;
     }));
 
     addNewSprites(add);

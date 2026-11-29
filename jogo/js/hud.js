@@ -343,6 +343,8 @@
     if (stage) stage.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('#stage')) e.preventDefault(); });
     document.addEventListener('selectstart', (e) => { if (e.target.closest && e.target.closest('#stage')) e.preventDefault(); });
+    document.addEventListener('dragstart', (e) => e.preventDefault());
+    if (zone) { zone.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false }); zone.addEventListener('contextmenu', (e) => e.preventDefault()); }
     if (!zone || !joy) return;
     const knob = joy.querySelector('.joy-knob');
     const KEYS = { l: 'ArrowLeft', r: 'ArrowRight', u: 'PadUp', d: 'ArrowDown' };

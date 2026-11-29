@@ -154,28 +154,35 @@ h1 .t-cast{font-size:9.6cqw;margin-top:.2cqw;letter-spacing:-.01em}
 @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
 .fatal{max-width:40cqw;text-align:center;font:600 max(1.8cqw,14px)/1.5 var(--text);color:var(--tabatinga)}
 
-/* ---------- toque: direcional flutuante à esquerda, ações em arco à direita ---------- */
+/* ---------- toque: direcional flutuante à esquerda, ações em arco à direita ----------
+   Tudo medido em cqw (largura do #stage, que é sempre 16:9), e não em vmin: dentro do iframe do site a janela é
+   pequena e vmin dava botões enormes. Os rótulos são texto de ::after (não selecionável), então segurar o dedo
+   no botão nunca abre o menu de copiar/colar. */
 *{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-#stage,#stage *{-webkit-user-select:none;user-select:none}
+html,body,#stage,#stage *,#rotate{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 canvas#game,.touch,.touch *{touch-action:none}
 .touch{display:none;position:absolute;inset:0;z-index:6;pointer-events:none;
-  --big:clamp(78px,27vmin,150px);--mid:clamp(60px,20vmin,110px);--sm:clamp(46px,14vmin,80px);--g:clamp(8px,2.4vmin,18px);--joy:clamp(96px,34vmin,176px);
-  --ei:max(env(safe-area-inset-left),3vmin);--ed:max(env(safe-area-inset-right),3vmin);--eb:max(env(safe-area-inset-bottom),3vmin)}
-.joy-zone{position:absolute;left:0;bottom:0;width:40%;height:78%;pointer-events:auto}
-.joy{position:absolute;left:var(--ei);bottom:var(--eb);width:var(--joy);height:var(--joy);pointer-events:none;opacity:.55;transition:opacity .15s}
-.joy.active{opacity:.95}
+  --b-jump:clamp(46px,11.5cqw,92px);--b-hit:clamp(42px,10cqw,82px);--b-sm:clamp(36px,7.6cqw,62px);--gap:clamp(4px,1.1cqw,10px);--joy:clamp(76px,15cqw,138px);
+  --ei:max(env(safe-area-inset-left),2.6cqw);--ed:max(env(safe-area-inset-right),2.6cqw);--eb:max(env(safe-area-inset-bottom),2.4cqw)}
+.joy-zone{position:absolute;left:0;bottom:0;width:42%;height:70%;pointer-events:auto}
+.joy{position:absolute;left:var(--ei);bottom:var(--eb);width:var(--joy);height:var(--joy);pointer-events:none;opacity:.5;transition:opacity .15s}
+.joy.active{opacity:.9}
 .joy.free{transition:none}
-.joy-base{position:absolute;inset:0;border-radius:50%;background:rgba(36,31,63,.45);border:max(2px,.3vmin) solid rgba(239,233,214,.6)}
-.joy-knob{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;background:rgba(239,233,214,.8);box-shadow:0 0 0 max(2px,.3vmin) var(--tinta);transform:translate(var(--kx,0),var(--ky,0))}
+.joy-base{position:absolute;inset:0;border-radius:50%;background:rgba(36,31,63,.4);border:max(2px,.25cqw) solid rgba(239,233,214,.55)}
+.joy-knob{position:absolute;left:50%;top:50%;width:40%;height:40%;margin:-20% 0 0 -20%;border-radius:50%;background:rgba(239,233,214,.78);box-shadow:0 0 0 max(2px,.25cqw) var(--tinta);transform:translate(var(--kx,0),var(--ky,0))}
 .joy.active .joy-knob{background:var(--castanha-lt)}
-.touch-act{position:absolute;right:var(--ed);bottom:var(--eb);width:calc(var(--big) + var(--mid) + var(--g));height:calc(var(--big) + var(--sm) + var(--g));pointer-events:none}
-.touch-btn{pointer-events:auto;position:absolute;display:grid;place-items:center;padding:0;border-radius:50%;border:max(2px,.35vmin) solid rgba(239,233,214,.7);color:var(--tabatinga);font:800 clamp(11px,3.6vmin,17px) var(--text);-webkit-tap-highlight-color:transparent;background:rgba(36,31,63,.55);transition:transform .08s,background .08s}
-.touch-btn span{pointer-events:none}
-.touch-btn.hit{right:0;bottom:0;width:var(--big);height:var(--big);background:rgba(224,70,58,.62);border-color:#ffd0c8;font-size:clamp(13px,4.6vmin,22px)}
-.touch-btn.jump{right:calc(var(--big) + var(--g));bottom:0;width:var(--mid);height:var(--mid)}
-.touch-btn.dash{right:calc(var(--big)*.78 + var(--g)*.6);bottom:calc(var(--big)*.86 + var(--g));width:var(--sm);height:var(--sm)}
-.touch-btn.slam{right:0;bottom:calc(var(--big) + var(--g));width:var(--sm);height:var(--sm);font-size:clamp(8px,2.3vmin,12px);letter-spacing:-.02em}
+/* arco do polegar direito: Pular no canto, Bater ao lado, Bola em cima do Pular, Pancada em cima do Bater */
+.touch-act{position:absolute;right:var(--ed);bottom:var(--eb);width:calc(var(--b-jump) + var(--b-hit) + var(--gap));height:calc(var(--b-jump) + var(--b-sm) + var(--gap));pointer-events:none}
+.touch-btn{pointer-events:auto;position:absolute;display:grid;place-items:center;padding:0;margin:0;border-radius:50%;border:max(2px,.25cqw) solid rgba(239,233,214,.65);color:var(--tabatinga);background:rgba(36,31,63,.5);
+  font:0/0 var(--text);-webkit-appearance:none;appearance:none;outline:none;transition:transform .08s,background .08s}
+.touch-btn:after{content:attr(data-label);pointer-events:none;font:800 clamp(9px,1.9cqw,15px)/1 var(--text);text-shadow:0 1px 0 var(--tinta);letter-spacing:-.01em}
+.touch-btn.jump{right:0;bottom:0;width:var(--b-jump);height:var(--b-jump);background:rgba(36,31,63,.58)}
+.touch-btn.hit{right:calc(var(--b-jump) + var(--gap));bottom:calc(var(--b-jump)*.04);width:var(--b-hit);height:var(--b-hit);background:rgba(224,70,58,.58);border-color:#ffd0c8}
+.touch-btn.dash{right:calc(var(--b-jump)*.1);bottom:calc(var(--b-jump) + var(--gap));width:var(--b-sm);height:var(--b-sm)}
+.touch-btn.slam{right:calc(var(--b-jump) + var(--gap) + var(--b-hit)*.14);bottom:calc(var(--b-hit) + var(--gap)*1.3);width:var(--b-sm);height:var(--b-sm)}
+.touch-btn.slam:after{font-size:clamp(7px,1.45cqw,11px)}
 .touch-btn.down{transform:scale(.92);background:var(--castanha);border-color:var(--castanha-lt);color:var(--tinta)}
+.touch-btn.down:after{text-shadow:none}
 @media (pointer:coarse){.touch{display:block}.credits,.title-keys{display:none}
   .tool{width:max(2.5cqw,34px);height:max(2.5cqw,34px);padding:max(.45cqw,6px)}
   .hud-tools{gap:max(.6cqw,6px)}}

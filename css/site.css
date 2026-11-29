@@ -297,3 +297,7 @@ input[type=range]:focus-visible{outline:3px solid var(--ferrugem);outline-offset
 @media (max-width:860px){.credits{grid-template-columns:1fr}}
 
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* jogo embutido: segurar o dedo nos botões não pode selecionar texto nem rolar a página */
+.screen{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.screen iframe{touch-action:none}

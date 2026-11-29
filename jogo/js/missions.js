@@ -502,7 +502,7 @@
       const T = M.truck, tr = g.rects.truck, sc = 1.3;
       if (tr && vis(T.x)) {
         const jit = T.moving ? Math.sin(T.wob * 24) * 0.9 : 0, flash = T.hitCd > 0.9 ? 2.2 : 1;
-        g.spr('truck', T.x - 30, T.y - tr.h * sc + 5 + jit, sc, sc, { emit: 0.3, col: [1.3 * flash, 1.25 * flash, 1.2 * flash, 1] });
+        g.spr('truck', T.x - 30, T.y - tr.h * sc + 5 + jit, sc, sc, { emit: 0.1, col: [1.05 * flash, 1.03 * flash, 1 * flash, 1] });
       }
     }
   });
@@ -511,7 +511,7 @@
     if (M.s === 3) {
       for (const l of M.lamps) if (l.lit && l.x > cam - 140 && l.x < cam + g.WW + 140) glow(l.x, l.y - 70, 2.6, [1, 0.62, 0.3, 0.42 + 0.1 * Math.sin(t * 5 + l.x)]);
       const T = M.truck, r = g.rects.glow;
-      if (T && T.x > cam - 200 && T.x < cam + g.WW + 200) { glow(T.x + 215 * 1.3 * 0.95, T.y - 38, 1.6, [1, 0.92, 0.6, T.moving ? 0.55 : 0.2]); }
+      if (T && T.x > cam - 200 && T.x < cam + g.WW + 200) { glow(T.x + 215 * 1.3 * 0.95, T.y - 38, 1.6, [1, 0.92, 0.6, T.moving ? 0.4 : 0.15]); }
     }
     if (M.s === 2 && M.chase) { const x = M.chase.x; glow(x - 60, M.lv.goal.y - 60, 5, [0.1, 0.02, 0.18, 0.55]); }
     if (M.s === 4 && M.spawned && !M.done) {                                      // refletores do palco
