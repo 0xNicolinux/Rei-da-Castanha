@@ -59,9 +59,9 @@
   /* ------------------------------------------------------------ controle do jogador pendurado */
   const GRAV = 1500;
   function tryGrab(p, inp) {
-    if (p.regrab > 0 || p.grounded || p.swim || p.pound) return false;
+    if (p.regrab > 0 || (p.grounded && !inp.up) || p.swim || p.pound) return false;
     const cx = p.x + p.w / 2, cy = p.y + p.h * 0.35;
-    for (const v of vines) {
+    for (const v of p.grounded ? [] : vines) {
       // ponto do cipó mais próximo do Rei (o cipó balança sozinho mesmo sem ninguém)
       const ex = v.x + Math.sin(v.th) * v.len, ey = v.y + Math.cos(v.th) * v.len;
       const vx = ex - v.x, vy = ey - v.y, L2 = vx * vx + vy * vy;
@@ -77,7 +77,7 @@
       }
     }
     for (const r of ropes) {
-      const inX = Math.abs(cx - r.x) < 16, inY = p.y + p.h > r.y0 + 20 && p.y < r.y1;
+      const inX = Math.abs(cx - r.x) < 16, inY = p.y + p.h > r.y0 + 20 && p.y < r.y1 + (p.grounded ? p.h * 0.6 : 0);
       if (inX && inY && (!p.grounded || inp.up)) {
         p.rope = r; p.vx = 0; p.vy = 0; A().sfx('vine', 0.3); EV.emit('vineGrab', r);
         return true;
@@ -92,7 +92,9 @@
   function control(p, dt, inp) {
     const g = A();
     if (!p.vine && !p.rope) {
+      const onGround = p.grounded;
       if (!tryGrab(p, inp)) return false;
+      if (onGround) inp.jumpPress = false;          // ↑ também é pulo: o toque que agarrou não pode soltar
     }
     if (p.vine) {
       const s = p.vine, v = s.v;

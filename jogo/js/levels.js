@@ -168,7 +168,8 @@
     B.enemy('beetle', c5 + 5, c5 + 9); B.enemy('ant', c5 + 12, c5 + 16); B.cp(c5 + 1);   // pouso da ponte livre
     const amp = { x: X(c5 + 9), y: 316 };
     B.line(X(c5 + 2) + 20, 328, 3, 34);                               // sem tampar o lampião do pouso
-    B.run(12, 12);                                                    // 131..142
+    const cv = B.run(12, 12);                                         // 131..142 mola + arco + 1 saltador
+    B.spring(cv + 2); B.arc(X(cv + 1), 290, X(cv + 7), 290, 5, 100, { opt: true }); B.enemy('hopper', cv + 6, cv + 9);
     const p2 = B.pool(10, 12, 3);                                     // 143..152 dois cipós
     B.vine(X(p2 + 2) + 16, 90, 196); B.vine(X(p2 + 7) + 16, 90, 196);
     B.arc(X(p2), 320, X(p2 + 10), 330, 7, 60);
@@ -195,7 +196,7 @@
     B.arc(X(g1) - 10, 340, X(g1 + 10), 330, 6, 60);
     const c2 = B.run(14, 12); B.line(X(c2 + 2), 360, 4, 36);          // 47..60 gaiola da Mel
     const cage1 = { x: X(c2 + 8) + 16, foot: B.top(c2 + 8) };
-    const c3 = B.run(12, 11); B.line(X(c3 + 1), 328, 5, 36);          // 61..72
+    const c3 = B.run(12, 11); B.line(X(c3 + 1), 328, 5, 36); B.cp(c3 + 2);   // 61..72
     B.rope(X(c3 + 9) + 16, 150, 312);
     B.plat(X(c3 + 10) + 8, 200, 5 * T); B.line(X(c3 + 11), 176, 3, 32, { opt: true });
     B.vine(X(c3 + 18) + 16, 30, 170);
@@ -256,6 +257,8 @@
     const g2 = B.gap(6);                                              // 142..147 tronco seco
     B.bridge('log', X(g2), X(g2 + 6), 416);
     const c5 = B.run(22, 13); B.enemy('hopper', c5 + 6, c5 + 11); B.cp(c5 + 3);   // sapo longe do último lampião
+    const c6 = B.run(30, 13);                                         // última barricada antes do caminhão (cp a 14 colunas do último lampião)
+    B.cp(c6 + 9); B.enemy('beetle', c6 + 14, c6 + 19); B.enemy('ant', c6 + 22, c6 + 27); B.line(X(c6 + 14), 392, 6, 40, { opt: true });
     B.finish(13);
     lv.mission = { lamps: [X(14), X(50), X(96), X(134), X(165)], ambush: [1, 3] };   // ≥14 colunas dos postes de checkpoint (cp), para não parecerem dois postes colados
     return B.done();
@@ -292,6 +295,7 @@
     // arena do palco: 34 colunas planas antes do caminhão (o Barão aparece quando o Rei chega perto)
     const c5 = B.run(22, 13);
     for (let k = 0; k < 5; k++) B.lantern(X(c5 + 2 + k * 4), 70, 40 + (k % 2) * 20, k % 3);
+    B.plat(X(c5 + 9), 312, 3 * T); B.plat(X(c5 + 14), 222, 3 * T); B.plat(X(c5 + 19), 312, 3 * T);   // poleiros para fugir das investidas
     B.finish(13);
     lv.mission = { boss: true };
     return B.done();

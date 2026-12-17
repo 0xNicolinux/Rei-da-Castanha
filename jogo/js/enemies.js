@@ -87,6 +87,7 @@
 
   /* ---------------------------------------------------------------- projéteis e ondas */
   const P = [];
+  const LIGHT_FALL = 0.38;
   function shoot(kind, x, y, vx, vy, o) {
     const p = Object.assign({ kind, x, y, vx, vy, g: kind === 'glob' ? 520 : 1100, life: 5, t: 0, r: kind === 'glob' ? 11 : 12, rot: 0, vr: rnd(-9, 9), bounce: kind === 'nut' ? 1 : 0 }, o || {});
     P.push(p); return p;
@@ -104,6 +105,14 @@
     for (let i = P.length - 1; i >= 0; i--) {
       const p = P[i];
       p.t += dt; p.life -= dt;
+      if (p.kind === 'mark') { if (p.life <= 0) P.splice(i, 1); continue; }
+      if (p.kind === 'light') {                            // refletor: espera o aviso (delay) e cai em LIGHT_FALL s
+        const u = (p.t - p.delay) / LIGHT_FALL; if (u < 0) continue;
+        p.y = lerp(p.top, p.floor, Math.min(1, u * u));
+        if (hitsPlayer(p.x, p.y - p.r, p.r)) { A.hurt(p.x); EV.emit('projectileHit', p); }
+        if (u >= 1) { splat(p, [1, 0.9, 0.5]); G.shake = Math.max(G.shake, 6); A.sfx('land', 0.3, 0.9); P.splice(i, 1); }
+        continue;
+      }
       if (p.kind === 'wave') {
         p.x += p.vx * dt;
         if (Math.random() < dt * 40) A.dust(p.x, p.y, 1);
@@ -122,9 +131,20 @@
       if (p.life <= 0 || p.y > G.lv.width + 800 || p.y > 900) P.splice(i, 1);
     }
   }
+  function groundMark(x, y, k, t) {                        // sombra-alvo: cresce e pisca mais rápido perto do impacto
+    const w = 34 + 12 * k, a = 0.35 + 0.35 * k;
+    A.R.sprite(A.atlas.set, A.rects.glow, x - w, y - 9, (w * 2) / 64, 18 / 64, { col: [0, 0, 0, a], lit: 0, noSnap: true });
+    A.R.sprite(A.atlas.set, A.rects.glow, x - w * 0.6, y - 6, (w * 1.2) / 64, 12 / 64, { col: [1, 0.2, 0.1, a * (0.6 + 0.4 * Math.sin(t * (10 + 20 * k)))], lit: 0, noSnap: true });
+  }
   EV.on('drawFront', (t) => {
     for (const p of P) {
       if (!onScreen(p.x, 60)) continue;
+      if (p.kind === 'mark') { groundMark(p.x, p.y, clamp(p.t / p.dur, 0, 1), t); continue; }
+      if (p.kind === 'light') {
+        groundMark(p.x, p.floor, clamp(p.t / (p.delay + LIGHT_FALL), 0, 1), t);
+        if (p.t >= p.delay) draw('lantern_paper_1', p.x, p.y, { sx: 1.25, sy: 1.25, emit: 0.8, col: [1.4, 1.3, 0.8, 1] });
+        continue;
+      }
       if (p.kind === 'glob') draw('proj_glob_' + (1 + (Math.floor(t * 9) % 2)), p.x, p.y + 12, { rot: Math.atan2(p.vy, p.vx) * 0.0 + Math.sin(t * 20) * 0.15, emit: 0.4, sx: 1.1, sy: 1.1 });
       else if (p.kind === 'nut') draw('acorn_' + (1 + (Math.floor(t * 8 + p.vr) % 3)), p.x, p.y, { anchor: 'c', rot: p.rot, sx: 1.25, sy: 1.25, col: [1.25, 0.7, 0.55], emit: 0.3 });
       else if (p.kind === 'wave') {
@@ -394,8 +414,41 @@
   }
   function setH(e, h) { const fy = e.y + e.h; e.h = h; e.y = fy - h; }
   function faceP(e) { e.dir = sgn(pcx() - (e.x + e.w / 2)); }
+  const invulnerable = (e) => e.shield || e.inv > 0 || e.roarNext || e.st === 'roar';
+  const LOCK = 0.25;                                       // a mira trava este tempo antes do golpe: a telegrafia não mente
+  function planThrow(e, n) {
+    e.tg = [];
+    const ox = e.x + e.w / 2 + e.dir * 30;
+    for (let i = 0; i < n; i++) {
+      const off = n === 3 ? (i - 1) * 150 : n === 2 ? (i - 0.5) * 110 : 0;
+      const tx = clamp(pcx() + off + pl().vx * 0.3, Math.max(20, ox - 420), Math.min(G.lv.width - 20, ox + 420));
+      const land = LOCK + 0.2 + i * 0.42 + 0.85;
+      e.tg.push(tx);
+      shoot('mark', tx, e.floorY, 0, 0, { life: land, dur: land });
+    }
+  }
+  function lightRain(e) {
+    const half = 30, gap = 170, lo = e.left - e.w / 2, hi = e.right + e.w / 2;
+    let g = clamp(pcx() + (Math.random() < 0.5 ? -1 : 1) * rnd(90, 210), lo + gap / 2, hi - gap / 2);
+    if (hi - lo < gap) g = (lo + hi) / 2;
+    const xs = [], keep = gap / 2 + half;
+    for (let d = keep; d < hi - lo; d += 82) {
+      if (g - d >= lo) xs.push(g - d);
+      if (g + d <= hi) xs.push(g + d);
+    }
+    xs.sort((a, b) => Math.abs(a - pcx()) - Math.abs(b - pcx()));
+    xs.slice(0, 5).forEach((x, i) => shoot('light', x, G.lv ? e.floorY - 520 : 0, 0, 0, { top: e.floorY - 520, floor: e.floorY, delay: 0.9 + i * 0.2, life: 6, r: 22 }));
+  }
+  function roarPush(e) {
+    const cx = e.x + e.w / 2, p = pl(), d = sgn(pcx() - cx);
+    if (!p.dead && !p.finishing && Math.abs(pcx() - cx) < 340) { p.vx = d * 520; p.vy = -260; p.grounded = false; p.jumping = false; p.dash = 0; p.hurtT = Math.max(p.hurtT, 0.3); }
+    G.shake = Math.max(G.shake, 16);
+    A.dust(cx - 60, e.floorY, 10); A.dust(cx + 60, e.floorY, 10);
+    A.burst('spark', cx, e.y + e.h * 0.4, 30, 520, { col: [1, 0.5, 0.3], life: 0.6 });
+  }
   function nextAttack(e) {
-    const ph = e.phase, pool = ph === 1 ? ['smash', 'charge', 'throw', 'smash'] : ph === 2 ? ['smash', 'charge', 'throw', 'slam'] : ['smash', 'charge', 'slam', 'throw', 'smash'];
+    if (e.forced) { e.last = e.forced; e.forced = null; return e.last; }
+    const ph = e.phase, pool = ph === 1 ? ['smash', 'charge', 'throw', 'smash'] : ph === 2 ? ['smash', 'charge', 'throw', 'slam', 'amp'] : ['smash', 'charge', 'slam', 'throw', 'amp', 'rain'];
     let a; let guard = 0;
     do { a = pool[Math.floor(Math.random() * pool.length)]; } while (a === e.last && guard++ < 6);
     e.last = a; return a;
@@ -417,11 +470,18 @@
       switch (e.st) {
         case 'sleep':
           faceP(e);
-          if (Math.abs(dx) < 620 || e.hp < e.hp0) { e.st = 'taunt'; e.t = 0; EV.emit('bossAggro', e); A.sfx('kill', 0.3, 0.5); }
+          if (Math.abs(dx) < 620 || e.hp < e.hp0) { e.st = 'taunt'; e.t = 0; EV.emit('bossAggro', e); A.sfx('roar', 0.3, 0.6); }
           break;
         case 'taunt': faceP(e); if (e.t > 1.2) toWalk(e); break;
-        case 'roar': e.shake = 1; if (e.t > 1.1) { toWalk(e); } break;
-        case 'hurt': if (e.t > 0.45) toRest(e, 0.6); break;
+        case 'roar': e.shake = 1; G.shake = Math.max(G.shake, 5); if (e.t > 1.1) { toWalk(e); } break;
+        case 'hurt':
+          if (e.air) {                                      // apanhou no alto: cai até o chão antes de se recompor
+            e.vy += 1500 * dt; e.y += e.vy * dt; e.t = 0;
+            if (e.y + e.h >= e.floorY) { e.y = e.floorY - e.h; e.air = false; e.vy = 0; A.dust(cx, e.floorY, 8); }
+            break;
+          }
+          if (e.t > 0.45) toRest(e, 0.6);
+          break;
         case 'rest': faceP(e); if (e.t > e.restT) toWalk(e); break;
         case 'walk': {
           faceP(e);
@@ -433,7 +493,7 @@
         }
         case 'charge': {                                    // 1) carrega (vermelho, "!"), 2) investe de saco na frente, 3) bate na parede e fica zonzo
           if (e.sub === 'wind') {
-            faceP(e); e.cdir = e.dir;
+            if (e.t < [0, 1.0, 0.85, 0.7][e.phase] - LOCK) { faceP(e); e.cdir = e.dir; }
             if (e.t >= [0, 1.0, 0.85, 0.7][e.phase]) { e.sub = 'run'; e.t = 0; e.shield = e.hp > 2; setH(e, 88); A.sfx('swing', 0.3, 0.6); G.shake = Math.max(G.shake, 3); }
           } else if (e.sub === 'run') {
             e.dir = e.cdir; e.x += e.cdir * 470 * (0.9 + 0.15 * e.phase) * dt;
@@ -473,18 +533,39 @@
         case 'throw': {
           const n = [0, 1, 2, 3][e.phase];
           if (e.sub === 'wind') {
-            faceP(e);
-            if (e.t >= 0.75) { e.sub = 'shoot'; e.t = 0; e.shots = 0; }
+            if (e.t < 0.75 - LOCK) { faceP(e); e.tg = null; }
+            else if (!e.tg) planThrow(e, n);
+            if (e.t >= 0.75) { if (!e.tg) planThrow(e, n); e.sub = 'shoot'; e.t = 0; e.shots = 0; }
           } else if (e.sub === 'shoot') {
-            faceP(e);
             if (e.t >= 0.2 + e.shots * 0.42 && e.shots < n) {
               const ox = cx + e.dir * 30, oy = e.y + 20, T = 0.85;
-              const off = n === 3 ? (e.shots - 1) * 150 : n === 2 ? (e.shots - 0.5) * 110 : 0;
-              const tx = pcx() + off + pl().vx * 0.3, ty = pl().y + pl().h * 0.5;
+              const tx = e.tg[e.shots], ty = e.floorY - 8;
               shoot('nut', ox, oy, clamp((tx - ox) / T, -520, 520), (ty - oy) / T - 0.5 * 1100 * T);
               A.sfx('swing', 0.28, 0.9); e.shots++; e.flash = 0.2;
             }
             if (e.t >= 0.5 + n * 0.42) toRest(e);
+          }
+          break;
+        }
+        case 'amp': {                                       // Amplificador: três ondas rasteiras, puláveis, 0.55 s entre elas
+          if (e.sub === 'wind') {
+            if (e.t < 0.9 - LOCK) faceP(e);
+            if (e.t >= 0.9) { e.sub = 'shoot'; e.t = 0; e.shots = 0; }
+          } else if (e.sub === 'shoot') {
+            if (e.shots < 3 && e.t >= e.shots * 0.55) {
+              shoot('wave', cx + e.dir * 64, e.floorY, e.dir * 330, 0, { life: 2.6 });
+              G.shake = Math.max(G.shake, 8); A.sfx('punch', 0.4, 0.5); A.dust(cx + e.dir * 64, e.floorY, 8); e.shots++;
+            }
+            if (e.t >= 1.55) toRest(e);
+          }
+          break;
+        }
+        case 'rain': {                                      // Chuva de refletores: 5 sombras avisam, quedas escalonadas, sempre com vão seguro
+          if (e.sub === 'wind') {
+            faceP(e);
+            if (e.t >= 0.4) { e.sub = 'shoot'; e.t = 0; lightRain(e); A.sfx('kill', 0.3, 0.6); }
+          } else if (e.sub === 'shoot') {
+            if (e.t >= 2.2) toRest(e);
           }
           break;
         }
@@ -518,23 +599,26 @@
       if (e.st === 'sleep' && e.hp >= e.hp0) { e.lastStun = e.stun; return; }
       if (e.hp < e.hp0) {
         if (e.st === 'sleep') { e.st = 'taunt'; e.t = 0; EV.emit('bossAggro', e); }
-        if (e.shield || e.inv > 0) {                         // investida blindada / janela de invulnerabilidade: golpe "tlim"
+        if (invulnerable(e)) {                               // rugido / investida blindada / janela de invulnerabilidade: golpe "tlim"
           e.hp = e.hp0; e.stun = Math.max(0, (e.lastStun || 0) - dt); e.kb = 0; clang(e);
         } else {
-          e.hp0 = e.hp; e.inv = 1.0; e.kb = 0;
+          e.hp0 = e.hp;
+          if (e.hp <= 0) { A.killEnemy(e); return; }         // a Pancada não passa por killEnemy no chefe
+          e.inv = 1.0; e.kb = 0;
+          for (let i = P.length - 1; i >= 0; i--) if (P[i].kind === 'mark') P.splice(i, 1);
           if (e.sub !== 'bonk') { e.sub = undefined; }
-          if (e.air) { e.air = false; e.vy = 0; }
+          if (e.air) e.vy = Math.max(0, e.vy);               // continua caindo (estado 'hurt' / atordoamento)
           if (e.h !== 118) setH(e, 118);
           e.st = 'hurt'; e.t = 0;
           popNuts(e, 2 + Math.floor(Math.random() * 2), 0);
           A.burst('spark', e.x + e.w / 2, e.y + e.h * 0.4, 16, 300, { col: [1, 0.8, 0.4], life: 0.55 });
           const np = e.hp > 8 ? 1 : e.hp > 4 ? 2 : 3;
-          if (np > e.phase) { e.phase = np; e.st = 'hurt'; e.roarNext = true; EV.emit('bossPhase', e, np); }
+          if (np > e.phase) { e.phase = np; e.st = 'hurt'; e.roarNext = true; e.forced = np === 2 ? 'amp' : 'rain'; EV.emit('bossPhase', e, np); }
         }
       }
       if (e.kb) e.kb *= 0.1;
       if (e.inv > 0) e.inv -= dt;
-      if (e.st === 'hurt' && e.roarNext && e.stun <= 0) { e.roarNext = false; e.st = 'roar'; e.t = 0; A.toast('O Barão ficou furioso!', 1600); G.shake = Math.max(G.shake, 9); A.sfx('kill', 0.4, 0.45); }
+      if (e.st === 'hurt' && e.roarNext && e.stun <= 0 && !e.air) { e.roarNext = false; e.st = 'roar'; e.t = 0; e.harmless = true; A.toast('O Barão ficou furioso!', 1600); roarPush(e); A.sfx('roar', 0.4, 0.55); }
       e.lastStun = e.stun;
     },
     draw(e, t) {
@@ -564,6 +648,10 @@
         case 'throw':
           if (e.sub === 'wind') name = 'boss_throw_1'; else name = e.flash > 0 ? 'boss_throw_2' : 'boss_throw_1';
           break;
+        case 'amp': case 'rain':
+          if (e.sub === 'wind') { name = 'boss_wind_' + fr(2, 8); ox = Math.sin(t * 60) * 2; }
+          else name = e.st === 'amp' ? 'boss_slam_1' : 'boss_jump_1';
+          break;
         case 'slam':
           if (e.sub === 'wind') { name = e.t < 0.2 ? 'boss_wind_1' : 'boss_wind_2'; ox = Math.sin(t * 60) * 2; }
           else if (e.sub === 'air') name = e.vy < 0 ? 'boss_jump_1' : 'boss_jump_2';
@@ -575,11 +663,17 @@
       if (A.rects.boss_smash_1) ox += e.dir * 9.5 * S;   // o quadro do ogro tem o porrete à esquerda: centraliza o corpo, não a imagem
       draw(name, cx + ox, e.y + e.h + 2, { face: e.dir, sx, sy, col, emit: e.st === 'roar' ? 0.35 : 0 });
       if (e.stun > 0.1 || (e.st === 'charge' && e.sub === 'bonk')) stars(cx, e.y - 4, t, 4, 34);
-      if ((e.st === 'charge' || e.st === 'slam' || e.st === 'smash') && e.sub === 'wind') excl(cx, e.y - 36, t);
+      if ((e.st === 'charge' || e.st === 'slam' || e.st === 'smash' || e.st === 'throw' || e.st === 'amp' || e.st === 'rain') && e.sub === 'wind') excl(cx, e.y - 36, t);
       if (e.shield) A.R.sprite(A.atlas.set, A.rects.glow, cx + e.dir * 44 - 32 * 0.9, e.y + e.h * 0.5 - 32 * 0.9, 0.9 * 1, 0.9, { col: [0.8, 0.9, 1, 0.35], lit: 0, noSnap: true });
+    },
+    /** consultado por game.js killEnemy: true = o golpe letal foi bloqueado (escudo, i-frames ou rugido) */
+    guard(e) {
+      if (!invulnerable(e)) return false;
+      e.hp = e.hp0; clang(e); return true;
     },
     onKill(e, how) {
       const cx = e.x + e.w / 2;
+      P.length = 0;                                          // nada de levar game over depois da vitória
       e.shield = false; e.air = false; setH(e, 118);
       launch(e, 'punch', { k: 0.95, max: 4.2 }); e.dd.vy = -820; e.dd.vx *= 0.55; e.dd.vr *= 0.5; e.dd.maxBounce = 3;
       G.shake = 16; G.flash = 0.55; G.hitstop = 0.18; G.aberr = Math.max(G.aberr || 0, 0.06); G.slow = 1.1; G.slowK = 0.3;   // chefe cai em câmera lenta
@@ -665,6 +759,7 @@
     updateProj(dt);
     updateBar();
   });
+  EV.on('drawHud', updateBar);   // 'update' para no game over; a barra precisa sumir mesmo assim
   EV.on('enemyKilled', (e, how) => { if (e.def && e.def.onKill) e.def.onKill(e, how); });
 
   RC.enemies = {

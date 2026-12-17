@@ -14,6 +14,7 @@ Abra `index.html` (funciona direto de `file://`) ou rode `python3 -m http.server
 | Subir no cipó / descer de galhos e cipós, mergulhar | ↑ / ↓ | direcional | analógico |
 | Pancada do Rei (no ar) | S | ↓ no ar | Pancada |
 | Pausa | Esc ou P | Start | ❚❚ |
+| Pular cena (diálogos) | Q | Select/View | botão "Pular cena" |
 
 ## As fases
 São cinco, desenhadas à mão em `js/levels.js`. Cada fase traz no topo o seu plano: caminho principal, rotas opcionais, segredos e ritmo.

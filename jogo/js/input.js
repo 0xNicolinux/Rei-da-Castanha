@@ -5,7 +5,11 @@
   const RC = window.RC, API = RC.game, PH = RC.PHYS, AU = RC.audio;
   const { ATK, DASH } = RC.TUNING;
   const $ = (id) => document.getElementById(id);
-  const { G, player, keys, ui, show, toast, togglePause, toTitle, startStage, beginRun, moveFocus, topScreen, syncMusic } = API;
+  const { G, player, keys, ui, show, toast, togglePause: rawPause, toTitle, startStage, beginRun, moveFocus, topScreen, syncMusic } = API;
+
+  // celular em retrato: o aviso "gire o aparelho" cobre o jogo, então nada de retomar por baixo dele
+  const portrait = matchMedia('(pointer:coarse) and (orientation:portrait)');
+  const togglePause = () => { if (portrait.matches && G.state === 'paused') return; rawPause(); };
 
   /* ---------------------------------------------------------------- entrada */
   const kbTap = { d: 0, t: -9 };
@@ -13,7 +17,7 @@
     const handled = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyA', 'KeyD', 'KeyW', 'Escape', 'KeyP', 'Enter', 'KeyJ', 'KeyS', 'ShiftLeft', 'ShiftRight', 'KeyL'];
     const t = e.target, onField = !!t && /INPUT|TEXTAREA/.test(t.tagName), onButton = !!t && t.tagName === 'BUTTON';
     if (handled.includes(e.code) && !(onField && e.code !== 'Escape')) e.preventDefault();
-    if (e.code === 'Escape' || e.code === 'KeyP') { togglePause(); return; }
+    if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) togglePause(); return; }
     if (e.code === 'Enter' && G.state === 'title' && !onButton) { $('btn-play').click(); return; }
     if (topScreen()) {
       document.body.classList.add('kbd-nav');
@@ -47,13 +51,14 @@
   window.addEventListener('mousemove', (e) => { G.mouseX = e.clientX / innerWidth; });
   window.addEventListener('pointerdown', () => document.body.classList.remove('kbd-nav'));
   // celular em retrato: o aviso "gire o aparelho" cobre o jogo, então pausa em vez de deixar rodando por baixo
-  const portrait = matchMedia('(pointer:coarse) and (orientation:portrait)');
-  portrait.addEventListener('change', () => { if (portrait.matches && G.state === 'playing') togglePause(); });
+  const pauseIfPortrait = () => { if (portrait.matches && G.state === 'playing') togglePause(); };
+  portrait.addEventListener('change', pauseIfPortrait);
+  RC.events.on('stageStart', pauseIfPortrait);   // girou durante o carregamento: a fase já nasce pausada
   // botões do HUD clicados com o mouse não podem guardar o foco, senão Espaço os aperta em vez de pular
   document.querySelectorAll('.hud-tools .tool').forEach((b) => b.addEventListener('click', () => { if (!topScreen()) b.blur(); }));
 
   /* ---------------------------------------------------------------- controle (Gamepad API, mapeamento padrão) */
-  const pad = { prev: {}, navT: 0, on: false };
+  const pad = { prev: {}, navT: 0, on: false, lock: {}, menu: false };
   function pollPad(dt) {
     const gp = navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g && g.connected) : null;
     if (!gp) { if (pad.on) { ['PadLeft', 'PadRight', 'PadJump', 'PadDown', 'PadUp', 'PadDash'].forEach((k) => keys.delete(k)); pad.on = false; pad.prev = {}; } return; }
@@ -75,12 +80,17 @@
       if (dir && (fresh || pad.navT <= 0)) { moveFocus(dir, true); pad.navT = fresh ? 0.4 : 0.15; }   // repetição ao segurar
       if (hit('a') && document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.click();
       if (hit('b') && G.state === 'paused') togglePause();
+      else if (hit('b')) { const back = top.querySelector('[data-back]'); if (back) back.click(); }
     }
     const play = G.state === 'playing';
+    // A/X usados num diálogo ou menu ficam travados até soltar (inclui o quadro em que ele fecha)
+    const menu = !play || !!G.dialogue || !!top;
+    for (const k of ['a', 'x']) pad.lock[k] = now[k] && (pad.lock[k] || menu || pad.menu);
+    pad.menu = menu;
     const set = (k, v) => (v && play ? keys.add(k) : keys.delete(k));
-    set('PadLeft', now.left); set('PadRight', now.right); set('PadJump', now.a); set('PadDown', btn(13) || ay > 0.6); set('PadUp', btn(12) || ay < -0.6); set('PadDash', now.dash);
-    if (play && hit('a')) player.buf = PH.BUFFER;
-    if (play && hit('x')) player.atkBuf = ATK.BUF;
+    set('PadLeft', now.left); set('PadRight', now.right); set('PadJump', now.a && !pad.lock.a); set('PadDown', btn(13) || ay > 0.6); set('PadUp', btn(12) || ay < -0.6); set('PadDash', now.dash);
+    if (play && hit('a') && !pad.lock.a) player.buf = PH.BUFFER;
+    if (play && hit('x') && !pad.lock.x) player.atkBuf = ATK.BUF;
     pad.prev = now;
   }
   window.addEventListener('gamepadconnected', () => toast('Controle conectado', 1400));
@@ -101,18 +111,31 @@
   });
   window.addEventListener('blur', releaseTouchButtons);
 
+  // o navegador só gera 'click' para o dedo primário: com o polegar no analógico, o outro dedo entra por pointerup
+  function onTap(b, fn) {
+    let last = -1e9;
+    b.addEventListener('click', (e) => { if (e.timeStamp - last > 500) fn(); });
+    b.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'touch' || e.isPrimary) return;
+      if (!b.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+      last = e.timeStamp; fn();
+    });
+  }
   $('btn-play').addEventListener('click', () => beginRun(0));
   $('btn-resume').addEventListener('click', togglePause);
-  $('btn-pause').addEventListener('click', togglePause);
+  onTap($('btn-pause'), togglePause);
   $('btn-quit').addEventListener('click', () => { toTitle(); });
-  $('btn-sound').addEventListener('click', () => {
+  onTap($('btn-sound'), () => {
     API.soundOn = !API.soundOn; syncMusic(); $('btn-sound').classList.toggle('off', !API.soundOn);
     $('btn-sound').setAttribute('aria-pressed', String(!API.soundOn));
   });
-  $('btn-full').addEventListener('click', () => {
-    // tela cheia no documento inteiro: o #stage continua 16:9 com tarja, em vez de esticar em 21:9 ou 16:10
-    const el = document.documentElement;
-    if (document.fullscreenElement) document.exitFullscreen(); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+  // tela cheia no documento inteiro: o #stage continua 16:9 com tarja, em vez de esticar em 21:9 ou 16:10
+  const root = document.documentElement;
+  const fsIn = root.requestFullscreen || root.webkitRequestFullscreen, fsOut = document.exitFullscreen || document.webkitExitFullscreen;
+  if (!fsIn || !fsOut || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('btn-full').hidden = true;   // iPhone
+  else onTap($('btn-full'), () => {
+    const p = document.fullscreenElement || document.webkitFullscreenElement ? fsOut.call(document) : fsIn.call(root);
+    if (p && p.catch) p.catch(() => { /* negado pelo navegador */ });
   });
   $('done-next').addEventListener('click', () => {
     show(ui.done, false);

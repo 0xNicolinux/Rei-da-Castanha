@@ -27,7 +27,7 @@
   /* Calibração de luz (aplicada em cima de cada humor). Antes a imagem saía lavada: desfoque de miniatura
      borrava terreno e copas, e neblina + bloom + raios clareavam tudo. Agora pixel art nítida, mais contraste e
      mais luz direta nos atores (forma e sombra legíveis), mantendo a cor de cada hora do dia. */
-  const CAL = Object.freeze({ depthBlur: 0.35, bloom: 0.75, bloomThr: 0.05, rays: 0.72, contrast: 0.05, grain: 0.6, vignette: 0.85,
+  const CAL = Object.freeze({ depthBlur: 0.20, bloom: 0.75, bloomThr: 0.05, rays: 0.72, contrast: 0.05, grain: 0.6, vignette: 0.85,
     sunK: 1.12, ambK: 0.88, mist: 0.65 });
   RC.LIGHT_CAL = CAL;
   function calibrate(m, day) {

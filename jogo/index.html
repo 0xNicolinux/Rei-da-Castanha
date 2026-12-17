@@ -8,7 +8,8 @@
   <title>Rei da Castanha — Pânico na Floresta</title>
   <link rel="icon" href="assets/castanha-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/castanha-180.png">
-  <link rel="stylesheet" href="style.css?v=20261129f">
+  <link rel="stylesheet" href="style.css?v=20261217a">
+  <link rel="stylesheet" href="replay.css?v=20261217a">
 </head>
 <body>
   <main id="stage">
@@ -18,7 +19,7 @@
 
     <div id="hud">
       <div class="hud-left">
-        <div class="hud-nuts"><i class="acorn-ico" aria-hidden="true"></i><b id="hud-nuts">00</b><span id="hud-need">meta 0</span></div>
+        <div class="hud-nuts"><i class="acorn-ico" aria-hidden="true"></i><b id="hud-nuts">00</b><span id="hud-need">/0</span></div>
         <div id="hud-hearts" class="hud-hearts" role="img" aria-label="Vida"></div>
         <div id="hud-chain" class="hud-chain" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
@@ -49,11 +50,11 @@
         <div id="dlg-portrait" class="dlg-portrait" aria-hidden="true"></div>
         <div class="dlg-body">
           <strong id="dlg-name"></strong>
-          <p id="dlg-text" aria-hidden="true"></p>
+          <p class="dlg-line" aria-hidden="true"><span id="dlg-text"></span><span id="dlg-ghost"></span></p>
           <p id="dlg-sr" class="sr" aria-live="polite"></p>
         </div>
         <span id="dlg-next" class="dlg-next" aria-hidden="true"></span>
-        <span class="dlg-hint" aria-hidden="true">Espaço ou toque</span>
+        <button type="button" id="dlg-skip" class="skip" tabindex="-1">Pular cena<kbd>Q</kbd></button>
       </div>
     </section>
 
@@ -112,8 +113,15 @@
             <div><dt><kbd>Bola</kbd></dt><dd>bola rolante (ou toque duplo no analógico)</dd></div>
             <div><dt><kbd>Pancada</kbd></dt><dd>só no ar</dd></div></dl></div>
         </div>
+        <div class="opts" role="group" aria-labelledby="opts-h">
+          <h3 id="opts-h">Opções</h3>
+          <button type="button" class="opt" data-opt="shake" aria-pressed="true">Tremor de tela<i></i></button>
+          <button type="button" class="opt" data-opt="flash" aria-pressed="true">Flashes<i></i></button>
+          <button type="button" class="opt" data-opt="majestade" aria-pressed="false" title="Mais tempo invulnerável depois de levar dano, e cair no buraco não tira coração">Modo Majestade<i></i></button>
+        </div>
         <p class="ctrl-tip">Pise nos bichos ou bata três vezes seguidas: o terceiro golpe é o Combo do Rei. Pisões em sequência, sem tocar o chão, rendem castanhas extras.</p>
-        <div class="panel-actions"><button id="btn-resume" class="btn primary">Continuar</button><button id="btn-quit" class="btn ghost">Voltar ao menu</button></div>
+        <div class="panel-actions" id="pause-actions"><button id="btn-resume" class="btn primary">Continuar</button><button id="btn-restart" class="btn ghost">Reiniciar fase</button><button id="btn-quit" class="btn ghost">Voltar ao menu</button></div>
+        <div class="panel-actions" id="pause-confirm" role="group" aria-label="Confirmar reinício" hidden><span>Reiniciar a fase? O progresso dela se perde.</span><button id="btn-restart-yes" class="btn">Reiniciar</button><button id="btn-restart-no" class="btn ghost">Cancelar</button></div>
       </div>
     </section>
 
@@ -131,8 +139,8 @@
 
     <section id="over" class="overlay dim" role="dialog" aria-labelledby="over-title">
       <div class="panel">
-        <h2 id="over-title">A floresta venceu desta vez</h2>
-        <p>Os corações acabaram. Você volta ao começo desta fase.</p>
+        <h2 id="over-title">Isso foi um recuo estratégico</h2>
+        <p>Ninguém viu. O Urubu viu. Voltamos ao começo da fase e não se fala mais nisso.</p>
         <div class="panel-actions"><button id="over-retry" class="btn primary">Tentar de novo</button><button id="over-menu" class="btn ghost">Voltar ao menu</button></div>
       </div>
     </section>
@@ -162,30 +170,31 @@
   </main>
   <div id="rotate" role="status">Gire o aparelho para jogar</div>
 
-  <script src="js/util.js?v=20261129f"></script>
-  <script src="js/sprites-data.js?v=20261129f"></script>
-  <script src="js/sprites-blender.js?v=20261129f"></script>
-  <script src="js/sprites-cc0.js?v=20261129f"></script>
-  <script src="js/sprites-ogre.js?v=20261129f"></script>
-  <script src="js/sprites-props.js?v=20261129f"></script>
-  <script src="js/config.js?v=20261129f"></script>
-  <script src="js/levels.js?v=20261129f"></script>
-  <script src="js/gl.js?v=20261129f"></script>
-  <script src="js/moods.js?v=20261129f"></script>
-  <script src="js/pixelart.js?v=20261129f"></script>
-  <script src="js/art.js?v=20261129f"></script>
-  <script src="js/world.js?v=20261129f"></script>
-  <script src="js/audio.js?v=20261129f"></script>
-  <script src="js/decor.js?v=20261129f"></script>
-  <script src="js/game.js?v=20261129f"></script>
-  <script src="js/render.js?v=20261129f"></script>
-  <script src="js/input.js?v=20261129f"></script>
-  <script src="js/fx.js?v=20261129f"></script>
-  <script src="js/hud.js?v=20261129f"></script>
-  <script src="js/enemies.js?v=20261129f"></script>
-  <script src="js/props.js?v=20261129f"></script>
-  <script src="js/setpieces.js?v=20261129f"></script>
-  <script src="js/mechanics.js?v=20261129f"></script>
-  <script src="js/missions.js?v=20261129f"></script>
+  <script src="js/util.js?v=20261217a"></script>
+  <script src="js/sprites-data.js?v=20261217a"></script>
+  <script src="js/sprites-blender.js?v=20261217a"></script>
+  <script src="js/sprites-cc0.js?v=20261217a"></script>
+  <script src="js/sprites-ogre.js?v=20261217a"></script>
+  <script src="js/sprites-props.js?v=20261217a"></script>
+  <script src="js/config.js?v=20261217a"></script>
+  <script src="js/levels.js?v=20261217a"></script>
+  <script src="js/gl.js?v=20261217a"></script>
+  <script src="js/moods.js?v=20261217a"></script>
+  <script src="js/pixelart.js?v=20261217a"></script>
+  <script src="js/art.js?v=20261217a"></script>
+  <script src="js/world.js?v=20261217a"></script>
+  <script src="js/audio.js?v=20261217a"></script>
+  <script src="js/decor.js?v=20261217a"></script>
+  <script src="js/game.js?v=20261217a"></script>
+  <script src="js/render.js?v=20261217a"></script>
+  <script src="js/input.js?v=20261217a"></script>
+  <script src="js/fx.js?v=20261217a"></script>
+  <script src="js/hud.js?v=20261217a"></script>
+  <script src="js/enemies.js?v=20261217a"></script>
+  <script src="js/props.js?v=20261217a"></script>
+  <script src="js/setpieces.js?v=20261217a"></script>
+  <script src="js/mechanics.js?v=20261217a"></script>
+  <script src="js/missions.js?v=20261217a"></script>
+  <script src="js/replay.js?v=20261217a"></script>
 </body>
 </html>

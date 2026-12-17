@@ -43,7 +43,7 @@
     c.broken = true; c.t = 0; solidCache = null;
     api.burst('spark', c.x, c.y - 14, 12, 210, { col: [0.75, 0.5, 0.25], life: 0.5 });
     api.burst('leaf', c.x, c.y - 20, 6, 260, { name: 'crate_piece_1', g: 900, vr: 10, life: 0.9 });
-    api.sfx('land', 0.34, 0.8); api.sfx('item', 0.2, 0.7);
+    api.sfx('land', 0.34, 0.8); api.sfx('crate', 0.2);
     for (let i = 0; i < c.hits; i++) {
       g.nuts.push({ x: c.x + (i - (c.hits - 1) / 2) * 16, y: c.y - CH - 6, golden: c.golden && i === c.hits - 1, taken: false, ph: i, mag: false, vy: -300 - i * 40, drop: true });
     }

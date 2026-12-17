@@ -27,7 +27,7 @@
       g.enemies.push(e); a.foes.push(e);
       api.burst('spark', e.x + e.w / 2, e.y + e.h / 2, 10, 200, { col: [1, 0.8, 0.4], life: 0.5 });
     }
-    api.sfx('item', 0.4, 0.7);
+    api.sfx('alarm', 0.4);
   }
 
   EV.on('update', (dt) => {

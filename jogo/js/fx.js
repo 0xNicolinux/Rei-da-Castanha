@@ -342,8 +342,31 @@
     }
   }
 
+  /* ------------------------------------------------------------ hora azul: chuva leve e relâmpago suave */
+  let boltT = 6, boltAge = 9, boltLast = 0;
+  function drawRain(t, cam) {
+    const g = API(), G = g.G, R = g.R, m = G.mood;
+    const dt = clamp(t - boltLast, 0, 0.05); boltLast = t;
+    RC.lightning = 0;
+    if (!m || m.id !== 'horaazul') return;
+    if (G.state === 'playing' && !G.dialogue) {
+      boltT -= dt; boltAge += dt;
+      if (boltT <= 0) { boltT = rnd(9, 17); boltAge = 0; }
+    } else boltAge = 9;
+    if (boltAge < 0.9) {      // sobe macio, um repique fraco e some (sem estrobo)
+      RC.lightning = 0.13 * Math.min(1, boltAge / 0.08) * Math.exp(-boltAge * 4) + (boltAge > 0.32 ? 0.05 * Math.exp(-(boltAge - 0.32) * 5) * Math.min(1, (boltAge - 0.32) / 0.08) : 0);
+    }
+    const set = g.atlas.set, rc = g.rects, n = cnt(R.lite ? 55 : 110);
+    for (let i = 0; i < n; i++) {
+      const z = 0.55 + 0.45 * RC.hash2(i, 7, 3), sp = 620 * z, len = 20 * z;
+      const fall = (t * sp + RC.hash2(i, 11, 5) * 640) % 640;
+      let sx = (RC.hash2(i, 5, 9) * 1100 - fall * 0.22 - cam * 0.6 * z) % 1100; if (sx < 0) sx += 1100;
+      R.sprite(set, rc.dot, cam - 60 + sx, fall - 60, 1.3 / rc.dot.w, len / rc.dot.h, { shear: len * 0.22, col: [0.68, 0.78, 1, 0.22 * z], lit: 0, noSnap: true });
+    }
+  }
+
   const SK = (k) => RC.fxSkip && RC.fxSkip[k];
   EV.on('drawBehind', (t, cam) => { if (!SK('birds')) drawBirds(t, cam); });
-  EV.on('drawFront', (t, cam) => { if (!SK('rim')) drawRim(t); drawParts(false, t, cam); if (!SK('vines')) drawVines(t, cam); });
+  EV.on('drawFront', (t, cam) => { if (!SK('rim')) drawRim(t); drawParts(false, t, cam); if (!SK('vines')) drawVines(t, cam); if (!SK('rain')) drawRain(t, cam); });
   EV.on('drawAdd', (t, cam) => { drawParts(true, t, cam); drawGlowShrooms(t, cam); });
 })();

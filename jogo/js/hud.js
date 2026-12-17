@@ -20,7 +20,7 @@
     obj: $('hud-obj'), objTitle: $('obj-title'), objText: $('obj-text'), objBar: $('obj-bar'), objFill: $('obj-fill'), objCount: $('obj-count'), objExtra: $('obj-extra'),
     md: $('mission-done'), mdText: $('md-text'), banner: $('banner'), bnTitle: $('bn-title'), bnSub: $('bn-sub'),
     combo: $('combo'), comboN: $('combo-n'), comboL: $('combo-l'), comboSub: $('combo-sub'),
-    dlg: $('dialogue'), dlgPortrait: $('dlg-portrait'), dlgName: $('dlg-name'), dlgText: $('dlg-text'), dlgSr: $('dlg-sr'), dlgNext: $('dlg-next')
+    dlg: $('dialogue'), dlgPortrait: $('dlg-portrait'), dlgName: $('dlg-name'), dlgText: $('dlg-text'), dlgGhost: $('dlg-ghost'), dlgSr: $('dlg-sr'), dlgNext: $('dlg-next')
   };
 
   /* ------------------------------------------------------------ missão */
@@ -176,7 +176,7 @@
     const pk = cur.pkey;
     el.dlgPortrait.className = 'dlg-portrait'; void el.dlgPortrait.offsetWidth; if (emo) el.dlgPortrait.classList.add('em-' + emo);
     el.dlg.style.setProperty('--pc', PCOL[pk] || '#ffc931');
-    shown = line;
+    shown = line; el.dlgGhost.textContent = line;              // o texto inteiro, invisível, dá o tamanho da caixa desde a 1ª letra
     el.dlgNext.classList.remove('on');
     el.dlgSr.textContent = line;
     clearInterval(typing); typing = null;
@@ -184,7 +184,7 @@
     let i = 0; el.dlgText.textContent = '';
     typing = setInterval(() => {
       i += held ? 4 : 1; el.dlgText.textContent = line.slice(0, i);
-      if (i % 3 === 1 || held) sfx('item', 0.1, (PITCH[pk] || 1.5) + Math.random() * 0.14);
+      if (i % 3 === 1 || held) sfx('talk', 0.1, (PITCH[pk] || 1.5) + Math.random() * 0.14);
       if (i >= line.length) { clearInterval(typing); typing = null; el.dlgNext.classList.add('on'); }
     }, 28);
   }
@@ -205,10 +205,17 @@
   function advance() {
     if (!cur) return;
     if (typing) { clearInterval(typing); typing = null; el.dlgText.textContent = shown; el.dlgNext.classList.add('on'); return; }
-    sfx('item', 0.2, 1.2);
+    sfx('chime', 0.2, 1.2);
     lineIdx += 1;
     if (lineIdx >= cur.lines.length) { const done = cur.resolve; cur = null; openNext(); done(); }
     else setLine();
+  }
+  /* "Pular cena": fecha a caixa e resolve a fala atual e a fila com 'skip'; quem encadeia falas (missions.say) para ali. */
+  function skipScene() {
+    if (!cur) return;
+    const pend = queue.splice(0); pend.unshift(cur);
+    clearInterval(typing); typing = null; openNext();
+    pend.forEach((d) => d.resolve('skip'));
   }
   function dialogue(d) {
     return new Promise((resolve) => {
@@ -222,25 +229,35 @@
   const SWALLOW = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'KeyS'];
   window.addEventListener('keydown', (e) => {
     if (!cur || !gate()) return;
-    if (ADV.includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) advance(); else held = true; }
+    if (e.code === 'KeyQ') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) skipScene(); }
+    else if (ADV.includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) advance(); else held = true; }
     else if (SWALLOW.includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   window.addEventListener('keyup', () => { held = false; }, true);
   el.dlg.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); advance(); held = true; });
   window.addEventListener('pointerup', () => { held = false; });
-  let padPrev = false;
+  const skipBtn = $('dlg-skip');
+  skipBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); });
+  skipBtn.addEventListener('click', (e) => { e.stopPropagation(); skipScene(); });
+  skipBtn.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) skipScene(); });
+  let padPrev = false, padSkip = false;
   setInterval(() => {
     if (!navigator.getGamepads) return;
     const gp = [...navigator.getGamepads()].find((g) => g && g.connected);
     const now = !!(gp && ((gp.buttons[0] && gp.buttons[0].pressed) || (gp.buttons[2] && gp.buttons[2].pressed) || (gp.buttons[1] && gp.buttons[1].pressed)));
-    if (now && !padPrev && cur && gate()) advance();
-    padPrev = now;
+    const sk = !!(gp && gp.buttons[8] && gp.buttons[8].pressed);      // Select/View: pular cena
+    if (gate()) {
+      if (sk && !padSkip) { if (cur) skipScene(); else if (curCard) curCard('skip'); }
+      else if (now && !padPrev) { if (cur) advance(); else if (curCard) curCard(); }
+    }
+    padPrev = now; padSkip = sk;
   }, 40);
 
   /* ------------------------------------------------------------ HUD por evento + estado */
   let prevHearts = null, lowState = false, hurtT = 0;
   function pollHud() {
     const g = G(), s = g.state;
+    if (curCard) $('card').classList.toggle('held', s === 'paused' || s === 'title');
     if (el.dlg && cur) el.dlg.style.visibility = (s === 'paused' || s === 'title') ? 'hidden' : '';
     if (typeof g.hearts !== 'number') return;
     if (prevHearts !== null && g.hearts !== prevHearts && el.hearts.children.length) {
@@ -270,10 +287,10 @@
   EV.on('playerHurt', () => { restart(el.vignette, 'hurt'); clearTimeout(hurtT); hurtT = setTimeout(() => el.vignette.classList.remove('hurt'), 650); hideCombo(); });
   EV.on('enemyKilled', () => { combo(streak + 1); if (streak < 2) el.combo.classList.remove('on'); });
   EV.on('stageLoaded', () => {
-    hideCombo(); prevHearts = null;
+    hideCombo(); prevHearts = null; if (curCard) curCard('skip');
     const pend = queue.splice(0); if (cur) pend.unshift(cur);
     cur = null; clearInterval(typing); typing = null; el.dlg.hidden = true; G().dialogue = false;
-    pend.forEach((d) => { try { d.resolve(); } catch (e) { /* ok */ } });
+    pend.forEach((d) => { try { d.resolve('skip'); } catch (e) { /* ok */ } });
   });
   EV.on('stageStart', (stage) => {
     const num = $('stage-num'); if (num) num.textContent = `Ato ${ROMAN[stage] || stage + 1}`;
@@ -309,7 +326,7 @@
       const sub = $('done-sub'), rank = $('done-rank');
       if (sub && lv) sub.textContent = `Ato ${ROMAN[G().stage] || (G().stage + 1)}: ${lv.name}`;
       if (rank) rank.textContent = RANKS[stars] || '';
-      for (let i = 0; i < stars; i++) setTimeout(() => { if (root.classList.contains('visible')) sfx('item', 0.5, 1 + i * 0.25); }, 1300 + i * 400);
+      for (let i = 0; i < stars; i++) setTimeout(() => { if (root.classList.contains('visible')) sfx('chime', 0.5, 1 + i * 0.25); }, 1300 + i * 400);
     }
   }
   [['done', 'done-stats'], ['win', 'win-stats']].forEach(([id, statsId]) => {
@@ -322,21 +339,63 @@
     }).observe(root, { attributes: true, attributeFilter: ['class'] });
   });
 
-  /* cartão do narrador: tarja de cinema, texto grande; resolve ao fim ou ao apertar uma tecla */
+  /* cartão do narrador: tarja de cinema, texto grande. Resolve ao fim, com tecla/toque/A, ou com 'skip' no "Pular cena".
+     Na pausa ele some, não ouve teclas e o relógio dele para. */
+  let curCard = null;
   function card(text, sub, ms) {
+    if (curCard) curCard();
     return new Promise((resolve) => {
       let c = document.getElementById('card');
-      if (!c) { c = document.createElement('section'); c.id = 'card'; c.className = 'ncard'; c.setAttribute('aria-live', 'polite'); c.innerHTML = '<i class="nc-top"></i><div class="nc-in"><strong></strong><span></span></div><i class="nc-bot"></i>'; document.getElementById('stage').appendChild(c); }
+      if (!c) { c = document.createElement('section'); c.id = 'card'; c.className = 'ncard'; c.setAttribute('aria-live', 'polite'); c.innerHTML = '<i class="nc-top"></i><div class="nc-in"><strong></strong><span></span></div><i class="nc-bot"></i><button type="button" class="skip" tabindex="-1">Pular cena<kbd>Q</kbd></button>'; document.getElementById('stage').appendChild(c); }
       c.querySelector('strong').textContent = text || ''; c.querySelector('span').textContent = sub || '';
       const g = G(); g.dialogue = true; document.body.classList.add('dlg-open');
-      restart(c, 'show');
-      let done = false;
-      const end = () => { if (done) return; done = true; clearTimeout(t); window.removeEventListener('keydown', onKey, true); c.removeEventListener('pointerdown', end); c.classList.remove('show'); document.body.classList.remove('dlg-open'); g.dialogue = false; resolve(); };
-      const onKey = (e) => { if (ADV.includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); end(); } };
-      window.addEventListener('keydown', onKey, true); c.addEventListener('pointerdown', end);
-      const t = setTimeout(end, ms || 4200);
+      c.classList.remove('held'); restart(c, 'show');
+      let left = ms || 4200, last = performance.now();
+      const paused = () => G().state === 'paused';
+      const end = (v) => {
+        if (curCard !== end) return;
+        curCard = null; clearInterval(t); window.removeEventListener('keydown', onKey, true); c.removeEventListener('pointerdown', onTap);
+        c.classList.remove('show', 'held'); if (!cur) { document.body.classList.remove('dlg-open'); g.dialogue = false; }
+        resolve(v);
+      };
+      const onTap = (e) => end(e.target.closest('.skip') ? 'skip' : undefined);
+      const onKey = (e) => {
+        if (!gate() || (e.code !== 'KeyQ' && !ADV.includes(e.code))) return;
+        e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) end(e.code === 'KeyQ' ? 'skip' : undefined);
+      };
+      window.addEventListener('keydown', onKey, true); c.addEventListener('pointerdown', onTap);
+      const t = setInterval(() => { const now = performance.now(); if (!paused()) left -= now - last; last = now; if (left <= 0) end(); }, 100);
+      curCard = end;
     });
   }
+  /* ------------------------------------------------------------ pausa: opções (salvas no navegador) e reiniciar fase */
+  (function pauseMenu() {
+    const KEY = 'rc-opcoes', root = $('pause');
+    if (!root) return;
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+    const get = (k) => (k === 'majestade' ? !!G().assist : RC.a11y[k] > 0);
+    const set = (k, on) => { if (k === 'majestade') G().assist = on; else RC.a11y[k] = on ? 1 : 0; };
+    const btns = [...root.querySelectorAll('.opt')];
+    const paint = () => btns.forEach((b) => { const on = get(b.dataset.opt); b.setAttribute('aria-pressed', String(on)); b.querySelector('i').textContent = on ? 'Sim' : 'Não'; });
+    const apply = () => { for (const b of btns) { const k = b.dataset.opt; if (typeof saved[k] === 'boolean') set(k, saved[k]); } paint(); };
+    G().assist = false; apply();
+    if (window.matchMedia) { const rm = matchMedia('(prefers-reduced-motion: reduce)'); if (rm.addEventListener) rm.addEventListener('change', apply); }   // a escolha salva vale mais que a do sistema
+    btns.forEach((b) => b.addEventListener('click', () => {
+      const k = b.dataset.opt; set(k, !get(k)); saved[k] = get(k); paint();
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* armazenamento bloqueado: vale só nesta visita */ }
+    }));
+    const acts = $('pause-actions'), conf = $('pause-confirm');
+    const ask = (on) => { acts.hidden = on; conf.hidden = !on; $(on ? 'btn-restart-no' : 'btn-restart').focus({ preventScroll: true }); };
+    $('btn-restart').addEventListener('click', () => ask(true));
+    $('btn-restart-no').addEventListener('click', () => ask(false));
+    $('btn-restart-yes').addEventListener('click', () => {
+      const g = G(); if (g.state !== 'paused') return;
+      g.hearts = 3; g.retry = true; game().startStage(g.stage);
+    });
+    new MutationObserver(() => { if (!root.classList.contains('visible')) { acts.hidden = false; conf.hidden = true; } }).observe(root, { attributes: true, attributeFilter: ['class'] });
+  })();
+
   /* ------------------------------------------------------------ toque: bloqueia o menu do sistema e monta o direcional flutuante */
   (function touchControls() {
     const stage = $('stage'), zone = $('joy-zone'), joy = $('joy');
@@ -349,8 +408,20 @@
     const knob = joy.querySelector('.joy-knob');
     const KEYS = { l: 'ArrowLeft', r: 'ArrowRight', u: 'PadUp', d: 'ArrowDown' };
     const keys = () => (RC.game && RC.game.keys) || null;
-    let pid = null, cx = 0, cy = 0, rad = 1, on = {};
-    function put(k, v) { const ks = keys(); if (!ks) return; if (v) ks.add(KEYS[k]); else ks.delete(KEYS[k]); on[k] = v; }
+    let pid = null, cx = 0, cy = 0, rad = 1, on = {}, centered = true;
+    const noTap = () => { const p = game() && game().player; if (p) p.tapDir = 0; };
+    function put(k, v) {
+      const ks = keys(); if (!ks) return;
+      if (v && !on[k] && (k === 'l' || k === 'r')) { if (!centered) noTap(); centered = false; }   // sem passar pelo centro não é toque duplo
+      if (v) ks.add(KEYS[k]); else ks.delete(KEYS[k]);
+      on[k] = v;
+    }
+    // o diálogo limpa `keys`: com o dedo parado não vem pointermove, então devolve as direções seguradas
+    EV.on('drawHud', () => {
+      const ks = keys(), g = G();
+      if (pid === null || !ks || g.state !== 'playing' || g.dialogue) return;
+      for (const k in KEYS) if (on[k] && !ks.has(KEYS[k])) { noTap(); ks.add(KEYS[k]); }
+    });
     function clearKeys() { for (const k of Object.keys(KEYS)) put(k, false); }
     function rest() { joy.classList.remove('free', 'active'); joy.style.left = joy.style.bottom = ''; knob.style.removeProperty('--kx'); knob.style.removeProperty('--ky'); }
     function move(e) {
@@ -358,11 +429,12 @@
       const len = Math.hypot(dx, dy) || 1, k = Math.min(1, len / rad);
       const nx = dx / len * k, ny = dy / len * k;
       knob.style.setProperty('--kx', `${nx * rad}px`); knob.style.setProperty('--ky', `${ny * rad}px`);
-      put('l', nx < -0.35); put('r', nx > 0.35); put('u', ny < -0.55); put('d', ny > 0.55);
+      if (Math.abs(nx) < 0.15) centered = true;
+      put('l', nx < (on.l ? -0.22 : -0.38)); put('r', nx > (on.r ? 0.22 : 0.38)); put('u', ny < -0.55); put('d', ny > 0.55);
     }
     zone.addEventListener('pointerdown', (e) => {
       if (pid !== null) return;
-      e.preventDefault(); pid = e.pointerId;
+      e.preventDefault(); pid = e.pointerId; centered = true;
       try { zone.setPointerCapture(pid); } catch (err) { /* ok */ }
       const sr = stage.getBoundingClientRect(), jr = joy.getBoundingClientRect(), s = jr.width;
       rad = s / 2;

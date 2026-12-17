@@ -11,7 +11,7 @@
   /* ------------------------------------------------------------ estado global */
   const G = {
     state: 'boot', seed: 0, stage: 0, hearts: 3, maxHearts: 5, totalNuts: 0, totalKills: 0,
-    time: 0, camX: 0, camTarget: 0, shake: 0, flash: 0, aberr: 0, fade: 0, fadeTarget: 1, hitstop: 0, kickX: 0, kickY: 0, slow: 0, slowK: 1,
+    time: 0, camX: 0, camTarget: 0, lookX: 70, shake: 0, flash: 0, aberr: 0, fade: 0, fadeTarget: 1, hitstop: 0, kickX: 0, kickY: 0, slow: 0, slowK: 1,
     lv: null, mood: null, res: null, nuts: [], enemies: [], decor: [], parts: [], flies: [], cps: [],
     collected: 0, kills: 0, levelTime: 0, nutsForHeart: 0, toastT: 0, mouseX: 0.5, lastCp: null, goalWarn: 0
   };
@@ -74,7 +74,7 @@
   }
   function moveFocus(step, buttonsOnly) {
     const top = topScreen(); if (!top) return;
-    const list = [...top.querySelectorAll(buttonsOnly ? 'button' : 'button, input')].filter((b) => !b.disabled);
+    const list = [...top.querySelectorAll(buttonsOnly ? 'button' : 'button, input')].filter((b) => !b.disabled && !b.closest('[hidden]'));
     if (!list.length) return;
     const i = list.indexOf(document.activeElement);
     list[i < 0 ? 0 : (i + step + list.length) % list.length].focus({ preventScroll: true });
@@ -90,7 +90,7 @@
   function renderNuts() {
     const lv = G.lv; if (!lv) return;
     ui.nuts.textContent = String(G.collected).padStart(2, '0');
-    ui.need.textContent = G.collected >= lv.required ? 'caminhão liberado' : `meta ${lv.required}`;
+    ui.need.textContent = `/${lv.required}${G.collected >= lv.required ? ' ✓' : ''}`;
     ui.need.classList.toggle('ok', G.collected >= lv.required);
   }
 
@@ -129,10 +129,10 @@
 
   function buildRuntime(lv) {
     const rnd = RC.mulberry32(lv.genSeed * 3 + 99);
-    G.nuts = lv.nuts.map((n, i) => ({ x: n.x, y: n.y, golden: n.golden, taken: false, ph: i * 0.9, mag: false }));
+    G.nuts = lv.nuts.map((n, i) => ({ x: n.x, y: n.y, golden: n.golden, secret: n.secret, taken: false, ph: i * 0.9, mag: false }));
     G.enemies = lv.enemies.map((e, i) => makeEnemy(e, i));
     G.cps = lv.checkpoints.map((c) => ({ x: c.x, y: c.y, on: false, pulse: 0 }));
-    G.parts = []; G.collected = 0; G.kills = 0; G.hurts = 0; G.levelTime = 0; G.nutsForHeart = 0; G.lastCp = null; G.goalWarn = 0;
+    G.parts = []; G.collected = 0; G.kills = 0; G.hurts = 0; G.assistUsed = false; G.levelTime = 0; G.nutsForHeart = 0; G.lastCp = null; G.goalWarn = 0;
     // decoração (js/decor.js pode substituir a distribuição inteira com RC.placeDecor)
     const d = [];
     const M = lv.mood, tuftN = 6;
@@ -165,7 +165,7 @@
   function spawnPlayer(x, groundY) {
     player.x = x; player.y = groundY - player.h - 1; player.vx = player.vy = 0; player.grounded = false; player.facing = 1;
     player.invuln = 1.2; player.hurtT = 0; player.coyote = 0; player.buf = 0; player.sx = player.sy = 1; player.jumping = false;
-    player.dead = false; player.finishing = false;
+    player.dead = false; player.finishing = false; player.rollBuf = 0; player.stompT = 0; G.lookX = 70;
     player.idleT = 0; player.atk = 0; player.atkCd = 0; player.atkBuf = 0; player.combo = 0;
     player.gliding = false; player.glideT = GLIDE.MAX; player.pound = 0; player.poundHang = 0; player.chain = 0;
     player.dash = 0; player.dashCd = 0; player.airDash = true; player.airJump = true; player.flipT = 0; player.vine = null; player.rope = null; player.swim = false; player.regrab = 0;
@@ -264,6 +264,14 @@
     return null;
   }
 
+  /* o Rei toca o chão (ou galho) em ~2 quadros de 60 Hz? */
+  function nearLanding() {
+    const feet = player.y + player.h, lim = feet + player.vy * (2 / 60) + 3;
+    if (player.dropT > 0) return false;
+    for (const x of [player.x + 4, player.x + player.w / 2, player.x + player.w - 4]) if (surfaceBelow(x, feet) <= lim) return true;
+    return !!RC.props && RC.props.solids().some((b) => player.x + player.w > b.x0 + 2 && player.x < b.x1 - 2 && b.top >= feet - 2 && b.top <= lim);
+  }
+
   function stepPlayer(dt) {
     const lv = G.lv;
     const left = keys.has('ArrowLeft') || keys.has('KeyA') || keys.has('PadLeft');
@@ -299,7 +307,7 @@
     if (player.swim) { player.gliding = false; player.pound = 0; player.airDash = true; player.airJump = true; player.glideT = GLIDE.MAX; }
 
     // toque duplo em ← ou →: dispara a bola (funciona com teclado, controle, analógico de toque)
-    let rollPress = dashPress || player.rollReq; player.rollReq = false;
+    let rollPress = dashPress || player.rollReq || player.rollBuf > 0; player.rollReq = false; player.rollBuf = (player.rollBuf || 0) - dt;
     const lNow = left && !right, rNow = right && !left;
     for (const [now, prev, d] of [[lNow, player.prevL, -1], [rNow, player.prevR, 1]]) {
       if (now && !prev) {
@@ -307,9 +315,11 @@
       }
     }
     player.prevL = lNow; player.prevR = rNow;
-    // bola rolante
+    // bola rolante (um toque no fim da recarga espera até 0,12 s)
+    if (rollPress && player.dashCd > 0 && !(player.rollBuf > 0)) player.rollBuf = 0.12;
     if (rollPress && player.dashCd <= 0 && !player.dash && (player.grounded || player.airDash || player.swim) && !player.finishing && player.hurtT <= 0) {
       if (dir) player.facing = dir;
+      player.rollBuf = 0;
       player.dash = player.dashDur = DASH.T * (player.swim ? 1.3 : 1); player.dashCd = DASH.CD; player.dashId++; if (!player.grounded) player.airDash = false;
       player.dashV0 = Math.max(0, player.vx * player.facing);
       player.gliding = false; player.pound = 0; player.jumping = false; player.sx = 1.12; player.sy = 0.9; player.flipT = 0;
@@ -371,7 +381,8 @@
     // pulo duplo: o primeiro toque no ar dá um segundo pulo (com cambalhota); o próximo abre a planada
     let usedDJ = false;
     player.groundJumpT = (player.groundJumpT || 0) - dt;
-    if (canAct && !player.pound && jumpPress && player.groundJumpT <= 0 && player.coyote <= 0 && player.airJump && !player.gliding) {
+    const landSoon = jumpPress && canAct && player.buf > 0 && player.vy > 0 && nearLanding();   // quase no chão: o toque fica no buffer e vira pulo do chão
+    if (canAct && !landSoon && !player.pound && jumpPress && player.groundJumpT <= 0 && player.coyote <= 0 && player.airJump && !player.gliding) {
       player.airJump = false; usedDJ = true; player.buf = 0;
       player.vy = -PH.JUMP_V * DJUMP; player.jumping = true; player.flipT = 0.34; player.sx = 0.78; player.sy = 1.28;
       sfx('jump', 0.3, 1.35); EV.emit('doubleJump', player.x + player.w / 2, player.y + player.h);
@@ -379,7 +390,7 @@
       for (let i = 0; i < 4; i++) emit('leaf', player.x + player.w / 2, player.y + player.h, { vx: (Math.random() - 0.5) * 180, vy: 40 + Math.random() * 60, g: 200, life: 0.7, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, name: 'leaf_' + (i % 3) });
     }
     // planar: novo toque em pular durante a queda (depois do pulo duplo)
-    if (canAct && !usedDJ && !player.airJump && !player.pound && jumpPress && player.coyote <= 0 && player.glideT > 0 && player.vy > -120) {
+    if (canAct && !landSoon && !usedDJ && !player.airJump && !player.pound && jumpPress && player.coyote <= 0 && player.glideT > 0 && player.vy > -120) {
       player.gliding = true; player.jumping = false;
       sfx('jump', 0.16, 1.7);
       for (let i = 0; i < 5; i++) emit('leaf', player.x + player.w / 2, player.y + 10, { vx: (Math.random() - 0.5) * 160, vy: -40 - Math.random() * 80, g: 220, life: 0.8, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 9, name: 'leaf_' + (i % 3) });
@@ -470,12 +481,20 @@
       }
     }
     // cabeçada por baixo em blocos (estilo Mario): bate a cabeça, para a subida e avisa o bloco
-    if (player.vy < 0 && RC.props) for (const b of RC.props.solids()) {
-      const prevTop = prevBottom - player.h;
-      if (player.x + player.w > b.x0 + 4 && player.x < b.x1 - 4 && prevTop >= b.bottom - 2 && player.y <= b.bottom) {
+    if (player.vy < 0 && RC.props) {
+      const prevTop = prevBottom - player.h, solids = RC.props.solids();
+      const above = solids.filter((b) => player.x + player.w > b.x0 && player.x < b.x1 && prevTop >= b.bottom - 2 && player.y <= b.bottom);
+      const ov = (b) => Math.min(player.x + player.w - b.x0, b.x1 - player.x);
+      let b = above.find((s) => ov(s) > 9);
+      if (!b && above.length) {
+        // correção de quina: raspou a cabeça por até 9 px, desliza para fora do bloco em vez de bater
+        const c = above[0], nx2 = player.x + player.w / 2 < (c.x0 + c.x1) / 2 ? c.x0 - player.w : c.x1;
+        const free = nx2 >= 0 && nx2 <= lv.width - player.w && !overlapsSolidX(nx2) && !solids.some((s) => nx2 + player.w > s.x0 && nx2 < s.x1 && player.y + player.h > s.top && player.y < s.bottom);
+        if (free) player.x = nx2; else b = above.find((s) => ov(s) > 4);
+      }
+      if (b) {
         player.y = b.bottom; player.vy = 60; player.jumping = false;
         EV.emit('headBump', b.ref, player);
-        break;
       }
     }
     if (player.grounded && !wasGrounded) {
@@ -560,6 +579,7 @@
   }
 
   function killEnemy(e) {
+    if (e.def.guard && e.def.guard(e)) return;            // chefe com escudo / i-frames não morre
     const ex = e.x + e.w / 2, ey = e.y + e.h * 0.3;
     e.dead = true; G.kills++; G.totalKills++; sfx('kill', 0.36);
     EV.emit('enemyKilled', e, player.atk > 0 ? 'punch' : 'stomp');
@@ -594,7 +614,8 @@
   function hurt(fromX, heavy) {
     if (player.invuln > 0 || player.dead || player.finishing || player.dash > 0) return;     // bola rolante: invulnerável
     G.hearts--; G.hurts++; renderHearts(); EV.emit('playerHurt');
-    player.invuln = 1.7; player.hurtT = 0.38;
+    player.invuln = G.assist ? RC.TUNING.ASSIST_INVULN : 1.7; player.hurtT = 0.38;
+    player.vine = null; player.rope = null; player.regrab = 0.5; player.pound = 0; player.poundHang = 0; player.rollBuf = 0;
     player.vx = (player.x + player.w / 2 < fromX ? -1 : 1) * 250; player.vy = -380; player.grounded = false; player.jumping = false;
     G.shake = 9; G.flash = 0.35; G.aberr = 0.05; G.hitstop = 0.09;
     G.kickX += (player.x + player.w / 2 < fromX ? -1 : 1) * 10; rumble(70, 3);
@@ -604,7 +625,8 @@
   }
 
   function fall() {
-    G.hearts--; G.hurts++; renderHearts();
+    if (!G.assist) G.hearts--;                                // Modo Majestade: buraco devolve ao lampião sem tirar coração
+    G.hurts++; renderHearts();
     G.shake = 8; G.flash = 0.3; sfx('hurt', 0.34);
     if (G.hearts <= 0) { gameOver(); return; }
     const cp = G.lastCp;
@@ -620,6 +642,7 @@
     if (G.dialogue) return;               // diálogo de missão aberto: mundo congelado
     const lv = G.lv;
     G.levelTime += dt;
+    if (G.assist) G.assistUsed = true;
     stepPlayer(dt);
     const pcx = player.x + player.w / 2, pcy = player.y + player.h / 2;
 
@@ -634,6 +657,8 @@
     }
 
     for (let i = G.enemies.length - 1; i >= 0; i--) { const e = G.enemies[i]; if (e.dead && e.deadT > 2.4 && e.type !== 'ladrao') G.enemies.splice(i, 1); }   // corpos já invisíveis saem da lista
+    const vy0 = player.vy;                // vy de antes dos pisões: o quique no 1º inimigo não transforma o 2º em dano
+    player.stompT = (player.stompT || 0) - dt;
     for (const e of G.enemies) {
       updateEnemy(e, dt);
       if (e.dead || e.stun > 0 || player.dead) continue;
@@ -642,24 +667,24 @@
       }
       if (player.x < e.x + e.w && player.x + player.w > e.x && player.y < e.y + e.h && player.y + player.h > e.y) {
         if (player.dash > 0) continue;
-        if (e.harmless && !(player.vy > 60 && player.y + player.h < e.y + e.h * 0.62 + 8)) continue;   // chefe parado/carregando: encostar não dói
-        const stomp = player.vy > 60 && player.y + player.h < e.y + e.h * 0.62 + 8;
+        if (e.harmless && !(vy0 > 60 && player.y + player.h < e.y + e.h * 0.62 + 8)) continue;   // chefe parado/carregando: encostar não dói
+        const stomp = vy0 > 60 && player.y + player.h < e.y + e.h * 0.62 + 8;
         if (stomp) {
           e.hp -= player.pound ? 2 : 1;
           if (player.pound) { player.pound = 0; G.shake = Math.max(G.shake, 7); }
           player.chain++; player.glideT = GLIDE.MAX; player.airDash = true; player.airJump = true;
           if (player.chain >= 2) {
-            toast(`Pisão em cadeia x${player.chain}`, 900); sfx('item', 0.3, 1 + player.chain * 0.12);
+            toast(`Pisão em cadeia x${player.chain}`, 900); sfx('chime', 0.3, 1 + player.chain * 0.12);
             for (let k = 1; k < player.chain && k < 4; k++) G.nuts.push({ x: e.x + e.w / 2 + (k - 2) * 12, y: e.y, golden: player.chain >= 4 && k === 1, taken: false, ph: k, mag: true, vy: -260 - k * 30, drop: true });
           }
-          player.vy = -(keys.has('Space') || keys.has('KeyW') || keys.has('ArrowUp') || keys.has('PadJump') ? PH.STOMP_V * 1.15 : PH.STOMP_V); player.jumping = true;
+          player.vy = -(keys.has('Space') || keys.has('KeyW') || keys.has('ArrowUp') || keys.has('PadJump') ? PH.STOMP_V * 1.15 : PH.STOMP_V); player.jumping = false; player.stompT = 0.1;   // quique inteiro: não passa pelo corte do pulo
           player.sx = 0.85; player.sy = 1.2;
           const ex = e.x + e.w / 2, ey = e.y + e.h * 0.3;
           feel(ex, e.y + 4, 0, 1, (player.chain >= 3 ? 2 : 1) + (e.boss ? 1 : 0), e);
           if (e.hp <= 0) killEnemy(e);
-          else { e.stun = 0.5; e.dir *= -1; sfx('kill', 0.2, 1.4); burst('spark', ex, ey, 8, 160, { col: [1, 1, 0.8], life: 0.35 }); }
+          else { e.stun = 0.5; e.dir *= -1; sfx('stomp', 0.2, 1.4); burst('spark', ex, ey, 8, 160, { col: [1, 1, 0.8], life: 0.35 }); }
           G.shake = Math.max(G.shake, 3);
-        } else hurt(e.x + e.w / 2);
+        } else if (player.stompT <= 0) hurt(e.x + e.w / 2);
       }
     }
 
@@ -672,7 +697,7 @@
       if (d < 24) {
         n.taken = true; G.collected += n.golden ? 3 : 1; G.totalNuts += n.golden ? 3 : 1; G.nutsForHeart += n.golden ? 3 : 1;
         burst('spark', n.x, n.y, n.golden ? 16 : 7, n.golden ? 280 : 170, { col: n.golden ? [1, 0.9, 0.35] : [1, 0.75, 0.3], life: 0.5 });
-        sfx('item', 0.28, n.golden ? 0.8 : 1 + Math.random() * 0.2);
+        sfx(n.golden ? 'gold' : 'item', 0.28, n.golden ? 0.8 : 1 + Math.random() * 0.2);
         renderNuts(); EV.emit('nutTaken', n);
         if (G.nutsForHeart >= 25 && G.hearts < G.maxHearts) { G.nutsForHeart -= 25; G.hearts++; renderHearts(); toast('Mais um coração!', 1400); jingle('heart'); }
       }
@@ -702,7 +727,8 @@
     EV.emit('update', dt);
 
     // câmera
-    const look = player.facing * 70 + clamp(player.vx * 0.16, -40, 40);
+    G.lookX += (player.facing * 70 - G.lookX) * (1 - Math.exp(-dt * 3.5));
+    const look = G.lookX + clamp(player.vx * 0.16, -40, 40);
     G.camTarget = clamp(pcx - WW * 0.42 + look, 0, lv.width - WW);
     if (G.camLock != null) G.camTarget = G.camLock;
     G.camX += (G.camTarget - G.camX) * (1 - Math.exp(-dt * 6.5));
@@ -736,8 +762,9 @@
   function finishStage() {
     if (G.state !== 'playing') return;
     G.state = 'finished'; G.fadeTarget = 0.0; syncMusic();
-    flowLater(() => {
+    flowLater(function results() {
       if (G.state !== 'finished') return;
+      if (G.holdResults) { flowLater(results, 200); return; }   // o epílogo termina antes da tela de resultados
       const lv = G.lv, last = G.stage >= 4;
       const pct = G.collected / Math.max(1, lv.total);
       const stars = pct >= 0.9 ? 3 : pct >= 0.65 ? 2 : 1;
@@ -751,10 +778,10 @@
       if (!G.hurts) notes.push('Sem levar dano!');
       try {
         const key = 'rc-records', all = JSON.parse(localStorage.getItem(key) || '{}'), id = `fase${G.stage}`, old = all[id];
-        const beatTime = !old || secs < old.time, beatStars = !old || stars > old.stars;
-        if (old && (beatTime || beatStars)) notes.push(beatStars ? 'Novo recorde de estrelas!' : 'Novo recorde de tempo!');
-        else if (old) notes.push(`Recorde: ${Math.floor(old.time / 60)}:${String(old.time % 60).padStart(2, '0')}`);
-        all[id] = { stars: Math.max(stars, old ? old.stars : 0), time: Math.min(secs, old ? old.time : secs) };
+        // o recorde de tempo é anunciado por replay.js; no Modo Majestade a fase é gravada (libera a seguinte) sem tempo
+        if (old && stars > old.stars && !G.assistUsed) notes.push('Novo recorde de estrelas!');
+        const oldT = old && old.time >= 0 ? old.time : undefined;
+        all[id] = { stars: Math.max(stars, old ? old.stars : 0), time: G.assistUsed ? oldT : Math.min(secs, oldT === undefined ? secs : oldT) };
         localStorage.setItem(key, JSON.stringify(all));
       } catch (e) { /* armazenamento bloqueado: segue sem recorde */ }
       $('done-rec').textContent = notes.join(' · ');
@@ -770,11 +797,15 @@
   async function beginRun(stage) {
     if (flowBusy) return;
     G.hearts = 3; G.totalNuts = 0; G.totalKills = 0;
+    EV.emit('runStart');
     await startStage(stage || 0);
   }
+  let totalsSnap = null;                    // totais no início da fase: repetir após game over não conta duas vezes
   let flowBusy = false;                     // há um carregamento de fase em andamento (duplo clique não pode iniciar dois)
   async function startStage(stage) {
     if (flowBusy) return;
+    if ((G.state === 'over' || G.state === 'paused') && totalsSnap && totalsSnap.stage === stage) { G.totalNuts = totalsSnap.nuts; G.totalKills = totalsSnap.kills; }
+    else totalsSnap = { stage, nuts: G.totalNuts, kills: G.totalKills };
     flowBusy = true; clearFlowTimers();
     try {
       hideAll(); G.state = 'loading'; G.fadeTarget = 0;
@@ -890,7 +921,7 @@
     get soundOn() { return soundOn; }, set soundOn(v) { soundOn = !!v; },
     spr: (name, x, y, sx, sy, o) => R.sprite(atlas.set, rects[name], x, y, sx, sy, o),
     emit, burst, dust, toast, sfx, jingle, surfaceBelow, groundTop, hurt, killEnemy, renderNuts, renderHearts, makeEnemy,
-    show, ui, togglePause, toTitle, startStage, beginRun, moveFocus, topScreen, syncMusic
+    show, ui, togglePause, toTitle, startStage, beginRun, moveFocus, topScreen, syncMusic, SCREENS
   };
   RC.game = API;
   // contexto WebGL perdido (celular trocou de app): pausa para não perder tempo de jogo enquanto a tela está preta

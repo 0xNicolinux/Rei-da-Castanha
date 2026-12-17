@@ -13,6 +13,12 @@
   function bind() { R = API.R; atlas = API.atlas; rects = API.rects; bg = API.bg; qualityIdx = API.quality; }
 
   /* ---------------------------------------------------------------- render */
+  // acessibilidade: intensidade (0..1) de tremor/tranco e de clarão/aberração/relâmpago. Começa em 0 com
+  // prefers-reduced-motion; uma UI futura pode escrever aqui.
+  const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  RC.a11y = RC.a11y || { shake: RM && RM.matches ? 0 : 1, flash: RM && RM.matches ? 0 : 1 };
+  if (RM && RM.addEventListener) RM.addEventListener('change', (e) => { RC.a11y.shake = RC.a11y.flash = e.matches ? 0 : 1; });
+  const MAX_PARTS = 700;
   const LIGHT = { warm: [1.0, 0.78, 0.45], fire: [1.0, 0.7, 0.3], green: [0.6, 1.0, 0.5], cool: [0.8, 0.9, 1.0] };
 
   function addLights(cam) {
@@ -197,7 +203,7 @@
     const cx = player.x + player.w / 2;
     const cyAnchor = (anim === 'jump' || anim === 'glide' || anim === 'pound' ? player.y + player.h / 2 : player.y + player.h) + dyOff;
     const sx = player.sx * msx, sy = player.sy * msy;
-    const flicker = player.invuln > 0 && player.invuln < 90 && Math.floor(t * 18) % 2 === 0 && player.hurtT <= 0 ? 0.35 : 1;
+    const flicker = player.invuln > 0 && player.invuln < 90 && !G.dialogue && Math.floor(t * 18) % 2 === 0 && player.hurtT <= 0 ? 0.6 : 1;
     // origem do sprite: esquerda/topo conforme espelhamento
     const offX = (f > 0 ? ax : r0.w - ax) * S * sx;
     const left = cx - offX, top = cyAnchor - ay * S * sy;
@@ -231,15 +237,22 @@
     }
     const spOpt = { col: [1, 1, 1, flicker], emit: 0.05 };
     if (lineRot) { spOpt.rot = lineRot; spOpt.px = cx - left; spOpt.py = cyAnchor - top; }
-    R.sprite(set, r0, left, top, f * S * sx, S * sy, spOpt);
-
-    // coroa: âncora medida por frame (cabeça muda de lugar em cada pose)
+    // contorno escuro sutil: silhueta preta deslocada 1 px nas 4 direções, atrás do Rei e da coroa
     const anc = A[anim][idx];
     const hx = f > 0 ? anc[0] : r0.w - anc[0];
     let hxw = left + hx * S * sx, hyw = top + anc[1] * S * sy;
     if (lineRot) { const c0 = Math.cos(lineRot), s0 = Math.sin(lineRot), dx0 = hxw - cx, dy0 = hyw - cyAnchor; hxw = cx + dx0 * c0 - dy0 * s0; hyw = cyAnchor + dx0 * s0 + dy0 * c0; }
     const crown = rc.crown;
     const tilt = clamp(player.vx / PH.RUN, -1, 1) * 0.12 * f + (anim === 'jump' ? Math.sin(player.animT * 10) * 0.05 : anim === 'glide' ? 0.06 * f * Math.sin(player.animT * 7) : 0) + dTilt + lineRot;
+    const olCol = [0, 0, 0, 0.42 * flicker * flicker];
+    for (let k = 0; k < 4; k++) {
+      const ox = [-1.25, 1.25, 0, 0][k], oy = [0, 0, -1.25, 1.25][k];
+      R.sprite(set, r0, left + ox, top + oy, f * S * sx, S * sy, { col: olCol, lit: 0, rot: lineRot, px: cx - left, py: cyAnchor - top });
+      R.sprite(set, crown, hxw - (crown.w / 2) * S + ox, hyw - crown.h * S + 3 + oy, S, S, { col: olCol, lit: 0, rot: tilt, px: (crown.w / 2) * S, py: crown.h * S - 3 });
+    }
+    R.sprite(set, r0, left, top, f * S * sx, S * sy, spOpt);
+
+    // coroa: âncora medida por frame (cabeça muda de lugar em cada pose), calculada acima
     R.sprite(set, crown, hxw - (crown.w / 2) * S, hyw - crown.h * S + 3, S, S, { rot: tilt, px: (crown.w / 2) * S, py: crown.h * S - 3, emit: 0.55, col: [1, 1, 1, flicker] });
     G.crownPos = [hxw, hyw];
 
@@ -262,29 +275,35 @@
 
   function drawParticles(t) {
     const set = atlas.set, rc = rects;
+    let sparks = false;
     for (const p of G.parts) {
       const a = clamp(p.life / p.max, 0, 1);
-      if (p.kind === 'spark') {
-        R.setBlend('add');
-        const s = (0.18 + 0.35 * a) * p.size;
-        R.sprite(set, rc.glow, p.x - 32 * s, p.y - 32 * s, s, s, { col: [p.col[0], p.col[1], p.col[2], a], lit: 0, noSnap: true });
-        R.setBlend('alpha');
-      } else if (p.kind === 'dust') {
+      if (p.kind === 'spark') { sparks = true; continue; }
+      if (p.kind === 'dust') {
         const s = (1 + (1 - a) * 1.6) * p.size;
         R.sprite(set, rc.dot, p.x - 2 * s, p.y - 2 * s, s, s, { col: [0.82, 0.74, 0.62, a * 0.5], lit: 0, noSnap: true });
       } else if (p.kind === 'leaf') {
         R.sprite(set, rc[p.name], p.x, p.y, S, S, { rot: p.rot, lit: 1, col: [1, 1, 1, Math.min(1, a * 3)] });
       }
     }
+    if (!sparks) return;
+    R.setBlend('add');               // todas as faíscas num único lote aditivo
+    for (const p of G.parts) {
+      if (p.kind !== 'spark') continue;
+      const a = clamp(p.life / p.max, 0, 1), s = (0.18 + 0.35 * a) * p.size;
+      R.sprite(set, rc.glow, p.x - 32 * s, p.y - 32 * s, s, s, { col: [p.col[0], p.col[1], p.col[2], a], lit: 0, noSnap: true });
+    }
+    R.setBlend('alpha');
   }
 
   function updateParticles(dt) {
     bind();
     const arr = G.parts;
+    if (arr.length > MAX_PARTS) arr.length = MAX_PARTS;
     for (let i = arr.length - 1; i >= 0; i--) {
       const p = arr[i];
       p.life -= dt;
-      if (p.life <= 0) { arr.splice(i, 1); continue; }
+      if (p.life <= 0) { arr[i] = arr[arr.length - 1]; arr.pop(); continue; }
       p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
       if (p.drag) { p.vx *= 1 - p.drag * dt; p.vy *= 1 - p.drag * dt; }
     }
@@ -326,14 +345,18 @@
     for (const w2 of dbgWarn) { c.beginPath(); c.arc(X(w2.x), Y(w2.y - 20), 6 * k, 0, 6.3); c.fill(); c.fillText(w2.msg, X(w2.x) + 8, Y(w2.y - 24)); }
   }
 
+  // névoa [mid, near] por humor: empurra o fundo para trás e separa o plano de ação
+  const SEP = [[0.22, 0.12], [0.21, 0.11], [0.23, 0.13], [0.19, 0.1], [0.17, 0.09]];
+
   function render(t) {
     bind();
     const m = G.mood, lv = G.lv;
     if (!m || !lv) return;
     let cam = G.camX;
     if (G.state === 'title') cam = clamp(G.camX + (G.mouseX - 0.5) * 80, 0, lv.width - WW);
-    const shk = G.shake > 0.05 ? [(Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake] : [0, 0];
-    R.begin(Math.round((cam + shk[0] - (G.kickX || 0)) * 2) / 2, shk[1] - (G.kickY || 0), t);
+    const sk = clamp(RC.a11y.shake, 0, 1), fk = clamp(RC.a11y.flash, 0, 1);
+    const shk = G.shake > 0.05 && sk > 0 ? [(Math.random() - 0.5) * G.shake * sk, (Math.random() - 0.5) * G.shake * sk] : [0, 0];
+    R.begin(Math.round((cam + shk[0] - (G.kickX || 0) * sk) * 2) / 2, shk[1] - (G.kickY || 0) * sk, t);
     const E = R.env;
     E.ambient = m.ambient; E.sunDir = m.sunDir; E.sunCol = m.sunCol; E.fog = m.fog;
     R.drawSky(m);
@@ -344,11 +367,11 @@
     R.drawMist(m, 0.05, 330, 0.4 * (m.mistK || 1), 0.8);
     L(bg.far, 0.09, 0, mul(m.fDark, 1.1), mul(m.fLight, 0.8), { haze: 0.34, fogBottom: 0.5 });
     if (!R.lite) R.drawMist(m, 0.1, 360, 0.36 * (m.mistK || 1), 1.0);
-    L(bg.mid, 0.2, 0, m.fDark, mul(m.fLight, 1.0), { haze: 0.1, fogBottom: 0.3 });
+    L(bg.mid, 0.2, 0, m.fDark, mul(m.fLight, 1.0), { haze: SEP[lv.mood] ? SEP[lv.mood][0] : 0.2, fogBottom: 0.36 });
     if (!R.lite) R.drawMist(m, 0.22, 400, 0.34 * (m.mistK || 1), 1.3);
     // raios de luz
     drawShafts(t, cam);
-    L(bg.near, 0.4, 0, mul(m.fDark, 0.5), mul(m.fLight, 0.75), { haze: 0.04, fogBottom: 0.15 });
+    L(bg.near, 0.4, 0, mul(m.fDark, 0.5), mul(m.fLight, 0.75), { haze: SEP[lv.mood] ? SEP[lv.mood][1] : 0.1, fogBottom: 0.2 });
 
     addLights(cam);
     R.flush();
@@ -382,7 +405,18 @@
       const a = 0.55 + 0.45 * Math.sin(t * 3.2 + f.ph * 3), s = f.r / 64 * (0.8 + 0.3 * a);
       R.sprite(atlas.set, rects.glow, fp.x - 32 * s, fp.y - 32 * s, s * 1, s * 1, { col: [0.75, 1, 0.45, a], lit: 0, noSnap: true });
     }
-    // brilho das castanhas e lampiões
+    // brilho das castanhas: cintilar em cruz que percorre as não coletadas da esquerda para a direita
+    for (const n of G.nuts) {
+      if (n.taken || n.x < cam - 30 || n.x > cam + WW + 30) continue;
+      let u = (t - n.x / 620) % 2.4; if (u < 0) u += 2.4;
+      if (u > 0.5) continue;
+      const k = Math.sin(u / 0.5 * Math.PI), a = 0.6 * k * k, len = (n.golden ? 46 : 34) * (0.55 + 0.45 * k), th = 4;
+      const x = n.x + 4, y = n.y + Math.sin(t * 2.6 + n.ph) * 3.5 - 6, col = [1, 0.93, 0.62, a];
+      R.sprite(atlas.set, rects.glow, x - len / 2, y - th / 2, len / 64, th / 64, { col, lit: 0, noSnap: true });
+      R.sprite(atlas.set, rects.glow, x - th / 2, y - len / 2, th / 64, len / 64, { col, lit: 0, noSnap: true });
+      R.sprite(atlas.set, rects.glow, x - 7, y - 7, 14 / 64, 14 / 64, { col: [1, 0.97, 0.8, a * 0.7], lit: 0, noSnap: true });
+    }
+    // lampiões
     for (const c of G.cps) if (c.on && c.x > cam - 100 && c.x < cam + WW + 100) {
       const s = 2.2 + Math.sin(t * 7 + c.x) * 0.15;
       R.sprite(atlas.set, rects.glow, c.x - 32 * s, c.y - 76 - 32 * s + 24, s, s, { col: [1, 0.7, 0.3, 0.55], lit: 0, noSnap: true });
@@ -398,7 +432,8 @@
     R.drawMotes(m, 3 - Math.min(qualityIdx, 3)); // esporos flutuantes (menos camadas em qualidade baixa)
     R.drawLayer(bg.fore, 1.45, bg.tile, 0, bg.h, m, { dark: mul(m.fDark, 0.18), light: mul(m.fDark, 0.55), haze: 0, alpha: 0.96 });
 
-    const fx = { flash: G.flash, flashCol: G.hearts <= 1 ? [1, 0.2, 0.2] : [1, 0.9, 0.8], aberr: G.aberr, fade: G.fade, satMul: G.state === 'over' ? 0.45 : 1 };
+    const bolt = (RC.lightning || 0) * fk, hitFl = G.flash * fk;
+    const fx = { flash: Math.max(hitFl, bolt), flashCol: bolt > hitFl ? [0.72, 0.8, 1] : G.hearts <= 1 ? [1, 0.2, 0.2] : [1, 0.9, 0.8], aberr: G.aberr * fk, aberrK: fk, fade: G.fade, satMul: G.state === 'over' ? 0.45 : 1 };
     R.post(m, fx);
   }
 

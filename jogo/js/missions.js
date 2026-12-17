@@ -50,7 +50,7 @@
       D(URUBU, 'corvo', 'o Barão tinha uma. quebrou no ensaio e largou os pedaços por aí.', 'a corda ficou num galho lá no alto. a palheta caiu no lago.'),
       D('Rei', 'rei', 'E o resto?'),
       D(URUBU, 'corvo', 'o amplificador tá numa ilha. a ponte tá levantada. tem uma alavanca em algum lugar.'),
-      D('Rei', 'rei', L('angry', 'Galho, lago, ilha, alavanca. Maravilha. Era tudo o que eu queria hoje.'))],
+      D('Rei', 'rei', L('angry', 'Quem quebra UMA guitarra em QUATRO biomas?'))],
     [D('Rei', 'rei', 'Presas desde ontem. ONTEM! E eu lá catando palheta.'),
       D(URUBU, 'corvo', 'a gangue quer resgate.'),
       D('Rei', 'rei', 'Quanto? Quanto eles querem? Eu pago. Não tenho, mas pago.'),
@@ -91,7 +91,7 @@
       D('Rei', 'rei', L('shock', 'ONTEM?! E você me fala AGORA?')),
       D(URUBU, 'corvo', 'você tava ocupado. contando castanha.')],
     [D('Irmã Mel', 'irma1', 'O Gambá leva a gente pro festival. O frete eu acerto. Com o teu dinheiro.'), D('Irmã Noz', 'irma2', 'Eu toco baixo.'),
-      D('Rei', 'rei', L('happy', 'E eu toco o terror. Mas antes eu vou sentar um pouco. Minhas pernas tão tremendo.'))],
+      D('Rei', 'rei', L('happy', 'E eu fico na frente, que é o instrumento mais difícil. ...Depois. Minhas pernas não voltaram.'))],
     [D('Gambá', 'texugo', 'Chegamos.'), D('Rei', 'rei', 'Só isso? Eu acendi lampião, baixei ponte, apanhei de besouro! Quase morri!'),
       D('Gambá', 'texugo', '...Chegamos, Majestade.')],
     [D('Barão Ogro', 'barao', L('shock', 'Sabe quantas vezes me chamaram pra tocar em dez anos? Nenhuma. Nem em chá de bebê.')),
@@ -136,7 +136,7 @@
         if (g.G.state !== 'playing' && g.G.state !== 'paused') break;
         const o = { speaker: d.who, lines: d.lines, portrait: d.portrait };
         try {
-          if (RC.hud && typeof RC.hud.dialogue === 'function') await RC.hud.dialogue(o); else await fallbackDialogue(o);
+          if (RC.hud && typeof RC.hud.dialogue === 'function') { if (await RC.hud.dialogue(o) === 'skip') break; } else await fallbackDialogue(o);
         } catch (err) { console.error(err); }
       }
     } finally {
@@ -159,17 +159,23 @@
   }
   function clearObjective() { if (RC.hud && typeof RC.hud.setObjective === 'function') RC.hud.setObjective(null); }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  /* espera o jogo sair da pausa; false se a fase mudou (ou acabou) enquanto esperava */
+  async function resumed(m) {
+    while (M === m && api().G.state === 'paused') await sleep(150);
+    return M === m && api().G.state === 'playing';
+  }
   /* abertura da fase: o mundo congela já no primeiro quadro (o jogador não ganha controle e perde ele de novo);
      cartão do narrador e falas entram assim que o título da fase sai. Em "tentar de novo" pula tudo. */
   async function intro(stage, retry) {
     const g = api(); if (!g) return;
     if (retry) return;
+    const m = M;
     g.G.dialogue = true;
     await sleep(1300);
-    if (!M || M.s !== stage || g.G.state !== 'playing') { g.G.dialogue = false; return; }
-    if (RC.hud && RC.hud.card) await RC.hud.card(CARDS[stage][0], CARDS[stage][1], 4200);
-    if (!M || M.s !== stage) return;
-    await say(INTRO[stage]);
+    if (!(await resumed(m))) { if (M === m) g.G.dialogue = false; return; }
+    const skipped = RC.hud && RC.hud.card && (await RC.hud.card(CARDS[stage][0], CARDS[stage][1], 4200)) === 'skip';
+    if (!(await resumed(m))) return;
+    if (skipped) g.G.dialogue = false; else await say(INTRO[stage]);
     if (stage === 0 && g.G.state === 'playing') g.toast(matchMedia('(pointer:coarse)').matches ? 'Bater: dá um tabefe nos bichos' : 'J: dá um tabefe nos bichos', 2600);
   }
 
@@ -229,6 +235,19 @@
     x = Math.round(x / 32) * 32;
     while (k < 60 && !(solid(x - 32) && solid(x) && solid(x + 32))) { k++; x += (k % 2 ? 1 : -1) * k * 32; }
     return x;
+  };
+  /* ponto de emboscada: chão plano e firme em toda a patrulha, o mais perto de x (sem voltar para antes de min) */
+  const ambushX = (x, min) => {
+    const cps = api().G.lv.checkpoints || [];
+    const ok = (xx) => {
+      const y = gTop(xx);
+      if (y >= 1e8 || xx < min || cps.some((c) => Math.abs(c.x - xx) < 200)) return false;
+      for (let c = Math.floor((xx - 90) / 32); c <= Math.floor((xx + 140) / 32); c++) if (gTop(c * 32) !== y) return false;
+      return true;
+    };
+    x = solidX(x);
+    for (let d = 0; d < 1600; d += 32) { if (ok(x + d)) return x + d; if (ok(x - d)) return x - d; }
+    return null;
   };
   /* altura do caminho para quem anda no chão (urso do saco, gangue da fuga): chão firme ou ponte abaixada.
      Sobre água ou buraco não existe chão: devolve um arco de pulo entre a última e a próxima beirada firme,
@@ -301,9 +320,9 @@
     g.burst('spark', g.player.x + 10, g.player.y, 24, 300, { col: [1, 0.85, 0.4], life: 0.8 });
     M.doneText = M.s === 4 ? 'Pegue as castanhas e suba no caminhão' : 'Agora é só chegar ao caminhão';
     objective();
-    const s = M.s;
+    const s = M.s, m = M;
     setTimeout(async () => {
-      if (!M || !M.done || g.G.state !== 'playing') return;
+      if (!(await resumed(m))) return;
       await say(DONE[s]);
       if (s === 4) { rainNuts(); M.roadie = true; }
     }, 700);
@@ -325,7 +344,7 @@
     const s = Math.max(0, Math.min(4, g.G.stage));
     run.main[s] = false; run.side[s] = false;
     M = newMission(s, lv);
-    g.G.dialogue = false; dlgDepth = 0;
+    g.G.dialogue = false; g.G.holdResults = false; dlgDepth = 0;
     g.G.finishBlock = () => {
       if (!M || M.done) return null;
       if (M.s === 4 && !M.boss) return null;
@@ -333,9 +352,9 @@
     };
     objective();
   });
+  EV.on('runStart', () => { run.main.fill(false); run.side.fill(false); run.nozGag = false; });
   EV.on('stageStart', (stage) => {
     const g = api(), retry = !!(g && g.G.retry); if (g) g.G.retry = false;
-    if (stage === 0 && !retry) { run.main.fill(false); run.side.fill(false); }
     objective();
     intro(stage, retry);
   });
@@ -348,7 +367,16 @@
   });
   EV.on('nutTaken', (n) => { if (M && n.secret) { M.gold++; api().toast(`Castanha dourada! ${Math.min(3, M.gold)}/3`, 1500); if (M.gold >= 3) awardSide(); else objective(); } });
   EV.on('bossDefeated', () => { if (M && M.s === 4) completeMain(); });
-  EV.on('finish', () => { if (M && M.s === 4 && RC.hud && RC.hud.card) setTimeout(() => RC.hud.card(EPILOGUE[0], EPILOGUE[1], 5200), 900); });
+  EV.on('finish', () => {
+    if (!(M && M.s === 4 && RC.hud && RC.hud.card)) return;
+    const g = api(), m = M;
+    g.G.holdResults = true;                    // game.js só mostra os resultados depois do epílogo
+    setTimeout(async () => {
+      while (M === m && g.G.state === 'paused') await sleep(150);
+      if (M === m && (g.G.state === 'playing' || g.G.state === 'finished')) await RC.hud.card(EPILOGUE[0], EPILOGUE[1], 5200);
+      if (M === m) g.G.holdResults = false;
+    }, 900);
+  });
 
   EV.on('update', (dt) => {
     const g = api(); if (!g || !M) return;
@@ -442,10 +470,9 @@
       for (const l of M.lamps) if (!l.lit && Math.abs(P.x + P.w / 2 - l.x) < 46 && Math.abs(P.y + P.h - l.y) < 110) {
         l.lit = true; g.sfx('item', 0.45, 0.9); g.jingle('checkpoint'); g.burst('spark', l.x, l.y - 70, 16, 220, { col: [1, 0.7, 0.3], life: 0.6 });
         if (l.amb) {
-          const ex = solidX(l.x + 340);
-          const flat = [-48, 0, 48].every((o) => gTop(ex + o) === gTop(ex));
-          if (flat) for (let k = 0; k < 2; k++) { const t2 = k ? 'hopper' : 'ant'; const e = g.makeEnemy({ type: t2, left: ex - 90 + k * 20, right: ex + 90 + k * 20, y: gTop(ex), speed: 80 }, 7 + k); G.enemies.push(e); }
-          say([D('Capanga Ursinho', 'capanga', 'Ninguém falou que o caminhão tinha segurança!'), D('Gambá', 'texugo', 'Eu falei.')]);
+          const ex = ambushX(l.x + 340, l.x + 200);
+          if (ex !== null) for (let k = 0; k < 2; k++) { const t2 = k ? 'hopper' : 'ant'; const e = g.makeEnemy({ type: t2, left: ex - 90 + k * 20, right: ex + 90 + k * 20, y: gTop(ex), speed: 80 }, 7 + k); G.enemies.push(e); }
+          if (ex !== null) say([D('Capanga Ursinho', 'capanga', 'Ninguém falou que o caminhão tinha segurança!'), D('Gambá', 'texugo', 'Eu falei.')]);
         }
         objective();
       }
@@ -483,9 +510,9 @@
   function m_flyer(r) { M.flyer = { kind: 'item_panfleto', x: r.x, y: r.y - 40, vy: -260, falling: true, got: false, hidden: false }; }
   function startEscape() {
     M.escapeStarted = true;
-    const P = api().player;
+    const P = api().player, m = M;
     M.chase = { x: P.x - 520, t: 0 };
-    setTimeout(() => say([D('Irmã Mel', 'irma1', 'Ih. A gangue acordou. E trouxe os primos.'), D('Irmã Noz', 'irma2', 'Corre.'), D('Irmã Mel', 'irma1', 'Corre agora, reclama depois!')]), 900);
+    setTimeout(() => M === m && say([D('Irmã Mel', 'irma1', 'Ih. A gangue acordou. E trouxe os primos.'), D('Irmã Noz', 'irma2', 'Corre.'), D('Irmã Mel', 'irma1', 'Corre agora, reclama depois!')]), 900);
     objective();
   }
   function sideCheckLate() {}
@@ -623,20 +650,20 @@
   });
 
   /* ------------------------------------------------------------ resultados: extras na tela de fim de fase / vitória */
-  function addToStats(id, html) {
-    const el = document.getElementById(id); if (!el || el.querySelector('.mi-row')) return;
-    const d = document.createElement('div'); d.className = 'mi-row'; d.innerHTML = html; el.appendChild(d);
+  function addToStats(id, key, html) {
+    const el = document.getElementById(id); if (!el || el.querySelector(`.mi-row[data-k="${key}"]`)) return;
+    const d = document.createElement('div'); d.className = 'mi-row'; d.dataset.k = key; d.innerHTML = html; el.appendChild(d);
   }
   setInterval(() => {
     const done = document.getElementById('done'), win = document.getElementById('win');
     if (done && done.classList.contains('visible') && M) {
       const st = run.side.slice(0, M.s + 1).filter(Boolean).length;
-      addToStats('done-stats', `<b>${run.main[M.s] ? 'sim' : 'não'}</b><span>${TITLE[M.s]}</span>`);
-      addToStats('done-stats', `<b>${st}/${M.s + 1}</b><span>extras (${run.side[M.s] ? SIDE_NAME[M.s] + ': feito' : SIDE_NAME[M.s] + ': faltou'})</span>`);
+      addToStats('done-stats', 'main', `<b>${run.main[M.s] ? 'sim' : 'não'}</b><span>${TITLE[M.s]}</span>`);
+      addToStats('done-stats', 'side', `<b>${st}/${M.s + 1}</b><span>extras (${run.side[M.s] ? SIDE_NAME[M.s] + ': feito' : SIDE_NAME[M.s] + ': faltou'})</span>`);
     }
     if (win && win.classList.contains('visible')) {
-      addToStats('win-stats', `<b>${run.main.filter(Boolean).length}/5</b><span>missões da história</span>`);
-      addToStats('win-stats', `<b>${run.side.filter(Boolean).length}/5</b><span>desafios extras</span>`);
+      addToStats('win-stats', 'main', `<b>${run.main.filter(Boolean).length}/5</b><span>missões da história</span>`);
+      addToStats('win-stats', 'side', `<b>${run.side.filter(Boolean).length}/5</b><span>desafios extras</span>`);
     }
   }, 400);
 

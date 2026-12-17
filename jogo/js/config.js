@@ -4,6 +4,7 @@ window.RC = window.RC || {};
 (function () {
   'use strict';
   RC.TUNING = Object.freeze({
+  ASSIST_INVULN: 3.2,   // Modo Majestade: segundos invulnerável depois de levar dano (normal: 1,7)
     /** bola rolante: ← ou → duas vezes rápido (ou Shift/L). T duração, V velocidade, CD recarga, TAP janela do toque duplo;
         entra em IN s encolhendo e nos últimos OUT s desacelera até a corrida. */
     DASH: Object.freeze({ T: 0.4, V: 540, CD: 0.45, TAP: 0.24, IN: 0.08, OUT: 0.16 }),

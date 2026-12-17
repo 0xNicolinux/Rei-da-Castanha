@@ -18,7 +18,8 @@
     if (tc) p.setTargetAtTime(v, t, tc); else p.setValueAtTime(v, t);
   }
 
-  let ctx = null, master, comp, limiter, musicBus, musicLP, sfxBus, revIn, noiseBuf = null;
+  let ctx = null, master, comp, limiter, musicBus, musicLP, sfxBus, revIn, sfxRevIn, duckG, waterLP, ambBus, noiseBuf = null;
+  let pitch = 1;             // `rate` do sfx em curso; multiplica as frequências de blip/noiseHit
   let unlocked = false, enabled = true, paused = false;
   let want = null;           // cena desejada: 0..4, 'title' ou null
   let cur = null;            // tema tocando { key, th, bus, step, nextT, bar }
@@ -122,8 +123,12 @@
     master.connect(comp); comp.connect(limiter); limiter.connect(ctx.destination);
     musicLP = ctx.createBiquadFilter(); musicLP.type = 'lowpass'; musicLP.frequency.value = 18000; musicLP.Q.value = 0.5;
     musicBus = ctx.createGain(); musicBus.gain.value = dbToGain(-7);
-    musicBus.connect(musicLP); musicLP.connect(master);
-    sfxBus = ctx.createGain(); sfxBus.gain.value = dbToGain(-4); sfxBus.connect(master);
+    // música -> ducking -> abafador da pausa -> filtro d'água; sfx e ambiência entram direto no filtro d'água
+    waterLP = ctx.createBiquadFilter(); waterLP.type = 'lowpass'; waterLP.frequency.value = 18000; waterLP.Q.value = 0.6; waterLP.connect(master);
+    duckG = ctx.createGain();
+    musicBus.connect(duckG); duckG.connect(musicLP); musicLP.connect(waterLP);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = dbToGain(-4); sfxBus.connect(waterLP);
+    ambBus = ctx.createGain(); ambBus.gain.value = 0.0001; ambBus.connect(waterLP);
     // reverb sintético (ruído com decaimento) para cravo/cordas
     const len = Math.floor(ctx.sampleRate * 2.2), ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
@@ -131,6 +136,11 @@
     revIn = ctx.createGain(); revIn.gain.value = 0.32;
     const revLP = ctx.createBiquadFilter(); revLP.type = 'lowpass'; revLP.frequency.value = 3800;
     revIn.connect(conv); conv.connect(revLP); revLP.connect(musicBus);
+    // reverb próprio dos sfx: não passa pelo volume/ducking/pausa da música
+    const conv2 = ctx.createConvolver(); conv2.buffer = ir;
+    sfxRevIn = ctx.createGain(); sfxRevIn.gain.value = 0.22;
+    const revLP2 = ctx.createBiquadFilter(); revLP2.type = 'lowpass'; revLP2.frequency.value = 3800;
+    sfxRevIn.connect(conv2); conv2.connect(revLP2); revLP2.connect(sfxBus);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     lastTick = ctx.currentTime;
@@ -157,7 +167,7 @@
     const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
     return s;
   }
-  const toRev = (node, amt) => { const s = ctx.createGain(); s.gain.value = amt; node.connect(s); s.connect(revIn); };
+  const toRev = (node, amt, dest) => { const s = ctx.createGain(); s.gain.value = amt; node.connect(s); s.connect(dest === sfxBus ? sfxRevIn : revIn); };
 
   // cravo: serra + quadrada com filtro que fecha rápido
   function pluck(t, m, vel, dest, dur) {
@@ -168,7 +178,7 @@
     o1.connect(fl); o2.connect(fl); o3.connect(g3); g3.connect(fl); fl.connect(g); g.connect(dest);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(fin(vel * 0.17, 0.01), t + 0.003);
     g.gain.setTargetAtTime(0.0001, t + 0.004, dur / 4.5);
-    toRev(g, 0.5);
+    toRev(g, 0.5, dest);
     run([o1, o2, o3], g, t, t + dur + 0.3);
   }
   // cordas: serras desafinadas, ataque lento
@@ -178,7 +188,7 @@
     ms.forEach((m) => { [-8, 8].forEach((d) => { const o = osc('sawtooth', mtof(m), d); o.connect(fl); oscs.push(o); }); });
     const a = Math.min(0.7, dur * 0.35);
     env(g, t, vel * 0.045, a, dur, 0.7);
-    toRev(g, 0.6);
+    toRev(g, 0.6, dest);
     run(oscs, g, t, t + dur + 1.4);
   }
   function bass(t, m, dur, vel, dest, hard) {
@@ -193,7 +203,7 @@
       const o1 = osc('sine', f), o2 = osc('sine', f * 3.01), g2 = ctx.createGain(); g2.gain.value = 0.25;
       o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(dest);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vel * 0.2, t + 0.004); g.gain.setTargetAtTime(0.0001, t + 0.01, Math.min(1.6, dur) / 3.2);
-      toRev(g, 0.9); run([o1, o2], g, t, t + Math.min(1.6, dur) * 1.6 + 0.3); return;
+      toRev(g, 0.9, dest); run([o1, o2], g, t, t + Math.min(1.6, dur) * 1.6 + 0.3); return;
     }
     const fl = lpf(kind === 'brass' ? 700 : kind === 'violin' ? 2600 : 2200, 0.6);
     fl.connect(g); g.connect(dest);
@@ -210,7 +220,7 @@
       lfo.connect(lg); oscs.forEach((x) => lg.connect(x.detune)); oscs.push(lfo);
       env(g, t, vel * (kind === 'flute' ? 0.12 : 0.075), kind === 'flute' ? 0.05 : 0.09, dur * 0.95, 0.25);
     }
-    toRev(g, 0.55);
+    toRev(g, 0.55, dest);
     run(oscs, g, t, t + dur + 1.0);
   }
   function kick(t, vel, dest) {
@@ -221,7 +231,7 @@
   }
   function noiseHit(t, dur, vel, dest, type, freq, q) {
     const s = noiseSrc(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    f.type = type; f.frequency.value = freq; f.Q.value = q || 0.8;
+    f.type = type; f.frequency.value = freq * pitch; f.Q.value = q || 0.8;
     g.gain.setValueAtTime(fin(vel, 0.1), t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(dest);
     voices++; if (voices > maxVoices) maxVoices = voices;
@@ -304,9 +314,56 @@
       [deg + 7, deg + 9, deg + 11].forEach((d) => lead('brass', t, degMidi(th, d), sd * 1.6, 0.5 * I * rr(0.9, 1.05), drv));
     }
   }
+  /* ---------------------------------------------------------------- ducking, água, ambiência, batimento */
+  function duck(depth, hold) {
+    const g = duckG.gain, t = ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(depth, t, 0.04);
+    g.setTargetAtTime(1, t + hold, 0.35);
+  }
+  let wet = false, ambKey = null, ambNext = 0, beatNext = 0;
+  function bird(t) {
+    const base = rr(2400, 3600), n = 2 + Math.floor(rr(0, 4)), vel = rr(0.012, 0.028);
+    for (let i = 0; i < n; i++) { const f = base * rr(0.9, 1.15); blip(t + i * rr(0.1, 0.16), 'sine', f, f * rr(1.1, 1.4), 0.09, vel, ambBus); }
+  }
+  function cicada(t) {
+    const dur = rr(2.2, 4), s = noiseSrc(), f = ctx.createBiquadFilter(), am = ctx.createGain(), g = ctx.createGain();
+    f.type = 'bandpass'; f.frequency.value = rr(4600, 5600); f.Q.value = 9;
+    const lfo = osc('sine', rr(38, 55)), lg = ctx.createGain(); lg.gain.value = 0.5; am.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(rr(0.025, 0.045), t + dur * 0.4); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(am); am.connect(g); g.connect(ambBus);
+    s.start(t); s.stop(t + dur); run([lfo], g, t, t + dur);
+  }
+  function cricket(t) {
+    const f = rr(4100, 4600), vel = rr(0.008, 0.018);
+    for (let i = 0; i < 3; i++) blip(t + i * 0.065, 'sine', f, 0, 0.045, vel, ambBus);
+  }
+  function world(now) {
+    const rc = window.__rc, st = rc && rc.G && rc.G.state;
+    const inLevel = typeof want === 'number' && !paused;
+    const w = !!(inLevel && rc && rc.player && rc.player.swim);
+    if (w !== wet) { wet = w; setP(waterLP.frequency, w ? 850 : 18000, now, w ? 0.08 : 0.15); }
+    const key = inLevel ? want : null;
+    if (key !== ambKey) {
+      ambKey = key; ambNext = now + 0.6;
+      ambBus.gain.cancelScheduledValues(now);
+      setP(ambBus.gain, key === null ? 0.0001 : 1, now, key === null ? 0.08 : 0.5);
+    }
+    if (key !== null && now >= ambNext) {
+      const t = now + 0.05;
+      if (key === 0) { bird(t); ambNext = now + rr(1.6, 4.5); }
+      else if (key <= 2) { cicada(t); ambNext = now + rr(2.8, 6); }
+      else { cricket(t); ambNext = now + rr(0.55, 1.5); }
+    }
+    if (inLevel && st === 'playing' && rc.G.hearts === 1 && now >= beatNext) {
+      beatNext = now + 1.05;
+      blip(now + 0.02, 'sine', 78, 42, 0.16, 0.16); blip(now + 0.27, 'sine', 68, 38, 0.18, 0.11);
+    }
+  }
   function pump() {
     if (!ctx || !enabled) return;
     const now = ctx.currentTime, dt = clamp(now - lastTick, 0, 0.5); lastTick = now;
+    world(now);
     // suaviza a intensidade: sobe rápido, desce devagar
     const k = target > intensity ? 0.5 : 2.5;
     intensity = clamp(fin(intensity + (target - intensity) * (1 - Math.exp(-dt / k)), 0), 0, 1);
@@ -353,6 +410,7 @@
     if (!ctx || !unlocked || !enabled) return;
     const t = ctx.currentTime + 0.05, d = sfxBus;
     const th = THEMES.title;
+    if (name === 'fanfare' || name === 'win') duck(0.3, name === 'win' ? 3.2 : 2);
     if (name === 'over') {
       // descida lenta em Lá menor, cravo + cordas graves
       [76, 74, 72, 69, 67, 64].forEach((m, i) => pluck(t + i * 0.2, m - 12, 0.9 - i * 0.05, d, 0.9));
@@ -387,16 +445,22 @@
   const lastSfx = {};
   const PENT = [0, 2, 4, 7, 9];
   function blip(t, type, f0, f1, dur, vel, dest, rev) {
+    f0 *= pitch; f1 *= pitch;
     const o = osc(type, f0), g = ctx.createGain();
     o.frequency.setValueAtTime(fin(f0, 440), t);
     if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(fin(f1, 440), t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(fin(vel, 0.1), t + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(dest || sfxBus); if (rev) toRev(g, rev);
+    o.connect(g); g.connect(dest || sfxBus); if (rev) toRev(g, rev, dest || sfxBus);
     run([o], g, t, t + dur + 0.02);
   }
   function sfx(name, vol, rate) {
     if (!ctx || !unlocked || !enabled) return;
+    // item (combo afinado), gold e stomp têm altura própria
+    pitch = name === 'item' || name === 'gold' || name === 'stomp' ? 1 : clamp(fin(rate, 1), 0.4, 2.5);
+    try { playSfx(name, vol); } finally { pitch = 1; }
+  }
+  function playSfx(name, vol) {
     const t = ctx.currentTime + 0.005, now = ctx.currentTime;
     if (lastSfx[name] && now - lastSfx[name] < 0.03) return;
     lastSfx[name] = now;
@@ -411,32 +475,55 @@
         noiseHit(t, 0.06, 0.12 * v, sfxBus, 'lowpass', 900, 0.5);
         break;
       case 'hurt':
+        duck(0.5, 0.45);
         blip(t, 'sawtooth', 340 * p, 90, 0.34, 0.22 * v);
         blip(t, 'square', 227 * p, 70, 0.3, 0.08 * v);
         noiseHit(t, 0.18, 0.2 * v, sfxBus, 'bandpass', 1400, 0.6);
         break;
+      case 'stomp':  // pisão que não derrota: quique seco
+        blip(t, 'sine', 260 * p, 110, 0.1, 0.26 * v); noiseHit(t, 0.05, 0.12 * v, sfxBus, 'bandpass', 2400, 0.8);
+        break;
       case 'kill':
-        if (rate && rate > 1.2) { // pisão que não derrota: quique seco
-          blip(t, 'sine', 260 * p, 110, 0.1, 0.26 * v); noiseHit(t, 0.05, 0.12 * v, sfxBus, 'bandpass', 2400, 0.8);
-        } else {
-          blip(t, 'sine', 420 * p, 95, 0.22, 0.3 * v);
-          noiseHit(t, 0.1, 0.22 * v, sfxBus, 'bandpass', 1800, 0.7);
-          blip(t + 0.07, 'triangle', 520 * p, 1040 * p, 0.12, 0.12 * v);
-        }
+        blip(t, 'sine', 420 * p, 95, 0.22, 0.3 * v);
+        noiseHit(t, 0.1, 0.22 * v, sfxBus, 'bandpass', 1800, 0.7);
+        blip(t + 0.07, 'triangle', 520 * p, 1040 * p, 0.12, 0.12 * v);
+        break;
+      case 'roar':  // rugido do chefe
+        duck(0.35, 1);
+        blip(t, 'sawtooth', 340 * p, 150, 0.9, 0.2 * v);
+        blip(t, 'square', 255 * p, 110, 0.8, 0.07 * v);
+        noiseHit(t, 0.85, 0.22 * v, sfxBus, 'lowpass', 1500, 0.8);
+        break;
+      case 'talk':  // voz do diálogo: sílaba curta
+        blip(t, 'triangle', 340 * p, 300 * p, 0.055, 0.2 * v);
+        break;
+      case 'chime':  // tilintar avulso, afinado por rate, fora do combo
+        blip(t, 'sine', mtof(79), 0, 0.22, 0.2 * v, sfxBus, 0.35);
+        blip(t, 'triangle', mtof(91), 0, 0.09, 0.05 * v);
+        break;
+      case 'crate':  // caixote rachando
+        noiseHit(t, 0.16, 0.26 * v, sfxBus, 'bandpass', 1700 * p, 1.1);
+        noiseHit(t + 0.05, 0.1, 0.15 * v, sfxBus, 'bandpass', 2900 * p, 1.6);
+        blip(t, 'square', 260 * p, 120 * p, 0.09, 0.07 * v);
+        break;
+      case 'alarm':  // inimigos surgindo
+        blip(t, 'sawtooth', 420 * p, 700 * p, 0.18, 0.08 * v);
+        blip(t + 0.2, 'sawtooth', 420 * p, 780 * p, 0.26, 0.08 * v);
         break;
       case 'item': {
         // combo: sobe pela pentatônica enquanto as castanhas vêm em sequência
-        combo = now - comboT < 1.1 ? Math.min(combo + 1, 19) : 0; comboT = now;
-        if (rate && rate < 0.9) { // castanha dourada: acorde brilhante
-          [0, 4, 7, 12].forEach((s, i) => blip(t + i * 0.045, 'triangle', mtof(79 + s), 0, 0.5, 0.13 * v, sfxBus, 0.5));
-          break;
-        }
+        combo = now - comboT < 1.1 ? Math.min(combo + 1, 9) : 0; comboT = now;
         const n = PENT[combo % 5] + 12 * Math.floor(combo / 5), f = mtof(79 + n) * rr(0.995, 1.005);
         blip(t, 'sine', f, 0, 0.2, 0.2 * v, sfxBus, 0.35);
         blip(t, 'triangle', f * 2, 0, 0.09, 0.05 * v);
         break;
       }
+      case 'gold':  // castanha dourada: acorde brilhante
+        combo = now - comboT < 1.1 ? Math.min(combo + 1, 9) : 0; comboT = now;
+        [0, 4, 7, 12].forEach((s, i) => blip(t + i * 0.045, 'triangle', mtof(79 + s), 0, 0.5, 0.13 * v, sfxBus, 0.5));
+        break;
       case 'checkpoint':
+        duck(0.45, 0.9);
         [67, 74, 79].forEach((m, i) => { pluck(t + i * 0.1, m, 0.7, sfxBus, 0.8); });
         lead('bell', t + 0.2, 86, 1.2, 0.8, sfxBus);
         break;

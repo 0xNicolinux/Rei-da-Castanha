@@ -252,6 +252,7 @@ void main(){
   // god rays
   vec2 dir = (uSunUV - uv);
   vec3 rays = vec3(0.0);
+  if (uRayK > 0.001) {
   float w = 1.0;
   float jit = h21(gl_FragCoord.xy + fract(uTime * 3.0) * 41.0);
   vec2 p = uv + dir * 0.032 * jit;
@@ -261,6 +262,7 @@ void main(){
     float l = max(max(s.r,s.g),s.b);
     rays += s * smoothstep(0.55, 1.4, l) * w;
     w *= 0.93;
+  }
   }
   col += rays * uRayCol * uRayK * 0.05 * smoothstep(0.05, 0.62, uv.y);
   col *= uExposure;
@@ -616,7 +618,7 @@ void main(){
       gl.uniform1f(pr.u.uBloomK, m.bloom); gl.uniform1f(pr.u.uRayK, m.rays * (fx.rayMul === undefined ? 1 : fx.rayMul));
       gl.uniform1f(pr.u.uExposure, m.exposure); gl.uniform1f(pr.u.uContrast, m.contrast); gl.uniform1f(pr.u.uSat, m.sat * (fx.satMul || 1));
       gl.uniform3fv(pr.u.uShadow, m.gradeShadow); gl.uniform3fv(pr.u.uHigh, m.gradeHigh);
-      gl.uniform1f(pr.u.uTime, time); gl.uniform1f(pr.u.uAberr, lite ? (fx.aberr || 0) : 0.006 + (fx.aberr || 0));
+      gl.uniform1f(pr.u.uTime, time); gl.uniform1f(pr.u.uAberr, lite ? (fx.aberr || 0) : 0.0015 * (fx.aberrK === undefined ? 1 : fx.aberrK) + (fx.aberr || 0));
       gl.uniform1f(pr.u.uFlash, fx.flash || 0); gl.uniform3fv(pr.u.uFlashCol, fx.flashCol || [1, 1, 1]);
       gl.uniform1f(pr.u.uFade, fx.fade === undefined ? 1 : fx.fade);
       gl.uniform1f(pr.u.uVig, m.vignette); gl.uniform1f(pr.u.uGrain, lite ? 0 : m.grain); gl.uniform1f(pr.u.uDepthBlur, m.depthBlur);
